@@ -11491,6 +11491,16 @@
         }
       }
     },
+    "Remind me in 1 hour" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordar en 1 hora"
+          }
+        }
+      }
+    },
     "Reminder" : {
       "localizations" : {
         "en" : {
