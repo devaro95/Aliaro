@@ -11,6 +11,7 @@ import Supabase
 enum NotificationKind: String, CaseIterable, Identifiable {
     // rawValue = key in Supabase; keep in sync with update-notification-prefs.
     case reminders
+    case remindersSummary = "reminders_summary"
     case eventUpcoming = "event_upcoming"
     case taskDue = "task_due"
     case eventCreated = "event_created"
@@ -42,7 +43,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
 
     var section: Section {
         switch self {
-        case .reminders, .eventUpcoming, .taskDue: return .scheduled
+        case .reminders, .remindersSummary, .eventUpcoming, .taskDue: return .scheduled
         case .eventCreated, .noteCreated, .taskCreated, .reminderAssigned, .recurringExpense: return .activity
         case .memberJoined, .memberLeft, .familyLevel: return .group
         }
@@ -51,6 +52,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
     var title: LocalizedStringKey {
         switch self {
         case .reminders: return "Reminders"
+        case .remindersSummary: return "Reminders summary"
         case .eventUpcoming: return "Upcoming events"
         case .taskDue: return "Household tasks due"
         case .eventCreated: return "New events"
@@ -67,6 +69,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
     var subtitle: LocalizedStringKey {
         switch self {
         case .reminders: return "When a reminder you're in goes off"
+        case .remindersSummary: return "Today's and overdue reminders, every day at 9:00"
         case .eventUpcoming: return "1 hour before, or at 9:00 for all-day events"
         case .taskDue: return "A daily summary of the tasks that are due"
         case .eventCreated: return "When someone adds an event for you"
@@ -83,6 +86,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .reminders: return "bell"
+        case .remindersSummary: return "list.bullet.clipboard"
         case .eventUpcoming: return "calendar.badge.clock"
         case .taskDue: return "checklist"
         case .eventCreated: return "calendar.badge.plus"

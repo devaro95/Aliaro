@@ -1,7 +1,24 @@
 import Foundation
 import SwiftData
 
-/// A one-off reminder that sends a push notification to all devices of
+/// How often a reminder repeats (`Reminder.repeatRule`, Supabase
+/// `reminders.repeat_rule`). The day and time come from `fireDate`; after
+/// the exact-time alert the server moves `fireDate` to the next repetition.
+enum ReminderRepeat: String, CaseIterable, Identifiable {
+    case daily, weekly, monthly, yearly
+    var id: String { rawValue }
+
+    var label: LocalizedStringResource {
+        switch self {
+        case .daily: return "Every day"
+        case .weekly: return "Every week"
+        case .monthly: return "Every month"
+        case .yearly: return "Every year"
+        }
+    }
+}
+
+/// A reminder (one-off, or repeating with `repeatRule`) that sends a push notification to all devices of
 /// the recipients (sent by the server). `notifyEveryone` decides whether
 /// the alert is for the whole family or just the `recipientIDs` (reference
 /// `FamilyMember`, not a SwiftData relationship). `advanceNoticeSeconds`
@@ -30,6 +47,11 @@ final class Reminder {
     /// server doesn't send pending alerts for done reminders.
     var isDone: Bool = false
     var doneAt: Date? = nil
+    /// `ReminderRepeat` raw value, or nil if it does not repeat. A done
+    /// reminder stops repeating until it is un-marked.
+    var repeatRule: String? = nil
+
+    var repeatKind: ReminderRepeat? { repeatRule.flatMap(ReminderRepeat.init(rawValue:)) }
 
     init(
         id: UUID = UUID(),
@@ -44,7 +66,8 @@ final class Reminder {
         createdByID: UUID? = nil,
         createdByName: String? = nil,
         isDone: Bool = false,
-        doneAt: Date? = nil
+        doneAt: Date? = nil,
+        repeatRule: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -59,5 +82,6 @@ final class Reminder {
         self.createdByName = createdByName
         self.isDone = isDone
         self.doneAt = doneAt
+        self.repeatRule = repeatRule
     }
 }

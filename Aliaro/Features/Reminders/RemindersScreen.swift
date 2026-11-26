@@ -224,6 +224,13 @@ private struct ReminderRow: View {
                         .strikethrough(dimmed)
                     HStack(spacing: 6) {
                         Text(dateLabel)
+                        if let kind = reminder.repeatKind {
+                            Text("·")
+                            HStack(spacing: 3) {
+                                ALIRepeatIcon(size: 11)
+                                Text(kind.label)
+                            }
+                        }
                         Text("·")
                         Text(recipientsLabel)
                         if let name = reminder.createdByName, !name.isEmpty {

@@ -11533,6 +11533,26 @@
         }
       }
     },
+    "Reminders summary" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen de recordatorios"
+          }
+        }
+      }
+    },
+    "Today's and overdue reminders, every day at 9:00" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los de hoy y los atrasados, cada día a las 9:00"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "en" : {
