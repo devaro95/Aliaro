@@ -26,6 +26,10 @@ final class Reminder {
     /// readable even if that person leaves the group.
     var createdByID: UUID?
     var createdByName: String?
+    /// Marked as done from the list (it moves to the "Done" block). The
+    /// server doesn't send pending alerts for done reminders.
+    var isDone: Bool = false
+    var doneAt: Date? = nil
 
     init(
         id: UUID = UUID(),
@@ -38,7 +42,9 @@ final class Reminder {
         notificationID: String = UUID().uuidString,
         createdAt: Date = .now,
         createdByID: UUID? = nil,
-        createdByName: String? = nil
+        createdByName: String? = nil,
+        isDone: Bool = false,
+        doneAt: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -51,5 +57,7 @@ final class Reminder {
         self.createdAt = createdAt
         self.createdByID = createdByID
         self.createdByName = createdByName
+        self.isDone = isDone
+        self.doneAt = doneAt
     }
 }
