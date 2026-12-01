@@ -811,6 +811,9 @@ struct ALIWhatsNewSheet: View {
 /// Shows something only once per install: returns true the first time
 /// (and marks it as seen right away, however it's then dismissed).
 enum ALIShowOnce {
+    /// "New in Finances" (currency).
+    static let financesCurrency = "whats_new_finances_currency_v1"
+
     /// Debug (Dev) builds use their own key round, so bumping it shows the
     /// dialogs again to every Dev tester without touching production.
     #if DEBUG

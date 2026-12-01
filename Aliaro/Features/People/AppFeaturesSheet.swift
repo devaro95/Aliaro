@@ -17,12 +17,23 @@ struct AppFeaturesSheet: View {
     @State private var disabledTabsDraft: Set<String> = []
     @State private var startTabDraft: String?
     @State private var favoriteTabsDraft: [String] = []
+    @State private var showCurrencyPicker = false
+    /// Picked currency waiting for confirmation (amounts aren't converted).
+    @State private var pendingCurrency: String?
     @State private var isSaving = false
     @State private var errorMessage: String?
 
     private var isAdmin: Bool {
         members.first(where: { $0.isCurrentDevice })?.isCreator ?? false
     }
+
+    /// The currency can be changed by the creator or any admin.
+    private var canChangeCurrency: Bool {
+        members.first(where: { $0.isCurrentDevice }).map { $0.isCreator || $0.isAdmin } ?? false
+    }
+
+    /// No currency card while Finances is hidden.
+    private var showsCurrency: Bool { !disabledTabsDraft.contains(AppTab.economia.settingsKey) }
 
     /// Screens that can be picked as the group's start screen: Home or
     /// any visible feature — never "People" (that's where this setting
@@ -55,7 +66,9 @@ struct AppFeaturesSheet: View {
                             HStack(alignment: .top, spacing: 10) {
                                 Image(systemName: "lock.fill")
                                     .foregroundStyle(ALIColors.mutedInk)
-                                Text("Only the admin can change this setting")
+                                Text(canChangeCurrency && showsCurrency
+                                    ? LocalizedStringKey("Only the group's creator can change these settings, except the currency")
+                                    : LocalizedStringKey("Only the admin can change this setting"))
                                     .font(ALITypography.bodyMedium)
                                     .foregroundStyle(ALIColors.mutedInk)
                             }
@@ -115,6 +128,19 @@ struct AppFeaturesSheet: View {
                             .disabled(!isAdmin || isSaving)
                         }
                     }
+
+                    if showsCurrency {
+                        ALICard {
+                            VStack(alignment: .leading, spacing: 14) {
+                                Text("Choose the currency Finances uses for everyone in the group.")
+                                    .font(ALITypography.bodyMedium)
+                                    .foregroundStyle(ALIColors.mutedInk)
+                                CurrencyRow(code: familySession.currency, enabled: canChangeCurrency && !isSaving) {
+                                    showCurrencyPicker = true
+                                }
+                            }
+                        }
+                    }
                 }
                 .padding(20)
             }
@@ -137,6 +163,22 @@ struct AppFeaturesSheet: View {
         }
         .onChange(of: familySession.favoriteTabs) { _, newValue in
             favoriteTabsDraft = newValue
+        }
+        .sheet(isPresented: $showCurrencyPicker) {
+            CurrencyPickerSheet(selected: familySession.currency) { code in
+                // After the picker is gone: an alert can't appear while it's closing.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { pendingCurrency = code }
+            }
+        }
+        .alert(
+            "Change currency to \(pendingCurrency.map(FamilyCurrency.name) ?? "")?",
+            isPresented: Binding(get: { pendingCurrency != nil }, set: { if !$0 { pendingCurrency = nil } }),
+            presenting: pendingCurrency
+        ) { code in
+            Button("Cancel", role: .cancel) {}
+            Button("Change") { setCurrency(code) }
+        } message: { _ in
+            Text("Amounts aren't converted: only the currency they're shown in changes.")
         }
         .alert("Couldn't save", isPresented: .constant(errorMessage != nil)) {
             Button("OK", role: .cancel) { errorMessage = nil }
@@ -234,6 +276,18 @@ struct AppFeaturesSheet: View {
             } catch {
                 errorMessage = error.localizedDescription
                 disabledTabsDraft = familySession.disabledTabs // revert on failure
+            }
+        }
+    }
+
+    private func setCurrency(_ code: String) {
+        Task {
+            isSaving = true
+            defer { isSaving = false }
+            do {
+                try await familyService.updateCurrency(code)
+            } catch {
+                errorMessage = error.localizedDescription
             }
         }
     }

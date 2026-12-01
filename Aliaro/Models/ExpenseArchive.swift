@@ -80,13 +80,18 @@ struct ExpenseArchiveSnapshot: Codable, Equatable {
     var items: [Item]
     /// Who owed whom at the moment of archiving.
     var settlements: [Settlement]
+    /// Group's currency when archiving (`nil` in archives made before it could be chosen: euros).
+    var currency: String?
+
+    var currencyCode: String { currency ?? FamilyCurrency.defaultCode }
 
     var totalExpenses: Double { items.filter { !$0.isIncome }.reduce(0) { $0 + $1.amount } }
     var totalIncome: Double { items.filter(\.isIncome).reduce(0) { $0 + $1.amount } }
     /// Expenses minus income.
     var net: Double { totalExpenses - totalIncome }
 
-    init(items: [Item], settlements: [Settlement]) {
+    init(items: [Item], settlements: [Settlement], currency: String? = nil) {
+        self.currency = currency
         self.items = items
         self.settlements = settlements
     }
@@ -109,6 +114,7 @@ struct ExpenseArchiveSnapshot: Codable, Equatable {
                     occurredAt: expense.occurredAt.timeIntervalSince1970
                 )
             }
+        currency = FamilyCurrency.current
         settlements = FinanceBalances.settlements(expenses: expenses, members: members).map {
             Settlement(from: $0.from.name, to: $0.to.name, amount: $0.amount)
         }

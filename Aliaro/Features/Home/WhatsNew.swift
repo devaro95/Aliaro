@@ -35,6 +35,7 @@ final class WhatsNew: ObservableObject {
     /// Group created or joined on this version: nothing to announce to them.
     func markSeen() {
         defaults.set(Self.release, forKey: Self.seenKey)
+        _ = ALIShowOnce.consume(ALIShowOnce.financesCurrency)
     }
 
     /// Debug menu: show it now (after the debug sheet closes).

@@ -35,6 +35,12 @@ struct AddExpenseSheet: View {
         !name.trimmed.isEmpty && (amount ?? 0) > 0 && personID != nil
     }
 
+    private var currencySymbol: some View {
+        Text(verbatim: FamilyCurrency.symbol(familySession.currency))
+            .font(ALITypography.displayMedium)
+            .foregroundStyle(ALIColors.mutedInk)
+    }
+
     var body: some View {
         trackedBody.trackScreen("expense_editor")
     }
@@ -53,13 +59,12 @@ struct AddExpenseSheet: View {
                     ALITextField(placeholder: "Name (e.g. Supermarket)", text: $name)
 
                     HStack(spacing: 8) {
-                        TextField("0.00", text: $amountText)
-                            .keyboardType(.decimalPad)
+                        if FamilyCurrency.symbolGoesFirst(familySession.currency) { currencySymbol }
+                        TextField(FamilyCurrency.fractionDigits(familySession.currency) == 0 ? "0" : "0.00", text: $amountText)
+                            .keyboardType(FamilyCurrency.fractionDigits(familySession.currency) == 0 ? .numberPad : .decimalPad)
                             .font(ALITypography.displayMedium)
                             .foregroundStyle(ALIColors.ink)
-                        Text("€")
-                            .font(ALITypography.displayMedium)
-                            .foregroundStyle(ALIColors.mutedInk)
+                        if !FamilyCurrency.symbolGoesFirst(familySession.currency) { currencySymbol }
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 64)

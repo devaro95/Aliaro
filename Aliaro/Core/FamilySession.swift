@@ -25,6 +25,13 @@ final class FamilySession: ObservableObject {
     /// (the first 3 visible features are used) — resolve with
     /// `AppTab.favorites(stored:excluding:)`.
     @Published private(set) var favoriteTabs: [String]
+    /// Currency of the group's finances (`families.currency`, ISO 4217),
+    /// chosen by the creator or any admin.
+    @Published private(set) var currency: String
+    /// Whether `currency` comes from the server (not the default before the first fetch).
+    @Published private(set) var isCurrencyKnown = false
+    /// Group whose currency notice was already answered on this device.
+    @Published private(set) var currencyNoticeFamilyID: UUID?
     /// This member's own order for the Home feature cards (`settingsKey`s).
     /// Personal and device-local — not a family setting: every member can
     /// arrange their Home as they like. Empty = canonical order. Resolve
@@ -59,6 +66,7 @@ final class FamilySession: ObservableObject {
         static let startTab = "aliaro.startTab"
         static let favoriteTabs = "aliaro.favoriteTabs"
         static let homeFeatureOrder = "aliaro.homeFeatureOrder"
+        static let currencyNoticeFamilyID = "aliaro.currencyNoticeFamilyID"
         static let isFamilyPremium = "aliaro.isFamilyPremium"
         static let premiumMemberID = "aliaro.premiumMemberID"
         static let hasSeenAppIntro = "aliaro.hasSeenAppIntro"
@@ -86,6 +94,9 @@ final class FamilySession: ObservableObject {
         disabledTabs = Set(defaults.stringArray(forKey: Keys.disabledTabs) ?? [])
         startTab = defaults.string(forKey: Keys.startTab)
         favoriteTabs = defaults.stringArray(forKey: Keys.favoriteTabs) ?? []
+        currency = FamilyCurrency.current
+        isCurrencyKnown = defaults.string(forKey: FamilyCurrency.defaultsKey) != nil
+        currencyNoticeFamilyID = defaults.string(forKey: Keys.currencyNoticeFamilyID).flatMap(UUID.init(uuidString:))
         homeFeatureOrder = defaults.stringArray(forKey: Keys.homeFeatureOrder) ?? []
         isFamilyPremium = defaults.bool(forKey: Keys.isFamilyPremium)
         premiumMemberID = defaults.string(forKey: Keys.premiumMemberID).flatMap(UUID.init(uuidString:))
@@ -136,6 +147,28 @@ final class FamilySession: ObservableObject {
         defaults.set(tabs, forKey: Keys.favoriteTabs)
     }
 
+    /// Updates the currency of the group's finances. Stored before publishing:
+    /// `FamilyCurrency.current` reads it from UserDefaults.
+    func setCurrency(_ code: String) {
+        defaults.set(code, forKey: FamilyCurrency.defaultsKey)
+        if currency != code { currency = code }
+        if !isCurrencyKnown { isCurrencyKnown = true }
+    }
+
+    /// Whether Finances asks if the group uses a different currency: it isn't the
+    /// one of this phone's region and the notice hasn't been answered.
+    var showsCurrencyNotice: Bool {
+        guard isCurrencyKnown, let familyID, currencyNoticeFamilyID != familyID,
+              let region = FamilyCurrency.region else { return false }
+        return region != currency
+    }
+
+    /// The notice never shows again on this device for this group.
+    func dismissCurrencyNotice() {
+        currencyNoticeFamilyID = familyID
+        defaults.set(familyID?.uuidString, forKey: Keys.currencyNoticeFamilyID)
+    }
+
     /// Saves this member's personal order of the Home feature cards.
     func setHomeFeatureOrder(_ keys: [String]) {
         homeFeatureOrder = keys
@@ -170,6 +203,9 @@ final class FamilySession: ObservableObject {
         disabledTabs = []
         startTab = nil
         favoriteTabs = []
+        defaults.removeObject(forKey: FamilyCurrency.defaultsKey)
+        currency = FamilyCurrency.defaultCode
+        isCurrencyKnown = false
         homeFeatureOrder = []
         isFamilyPremium = false
         premiumMemberID = nil
