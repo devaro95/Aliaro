@@ -361,9 +361,9 @@ struct ExpenseArchiveDetailView: View {
                 }
 
                 HStack(spacing: 10) {
-                    tile("Spent", snapshot.totalExpenses)
-                    tile("Income", snapshot.totalIncome)
-                    tile("Net expense", snapshot.net, highlighted: true)
+                    tile("Spent", snapshot.totalExpenses, snapshot.currencyCode)
+                    tile("Income", snapshot.totalIncome, snapshot.currencyCode)
+                    tile("Net expense", snapshot.net, snapshot.currencyCode, highlighted: true)
                 }
 
                 if !snapshot.settlements.isEmpty {
@@ -378,7 +378,7 @@ struct ExpenseArchiveDetailView: View {
                                     Text("owes")
                                     Text(s.to).fontWeight(.semibold)
                                     Spacer()
-                                    Text(s.amount.formattedEuros).foregroundStyle(ALIColors.error)
+                                    Text(s.amount.formattedAmount(snapshot.currencyCode)).foregroundStyle(ALIColors.error)
                                 }
                                 .font(ALITypography.bodyMedium)
                                 .foregroundStyle(ALIColors.ink)
@@ -390,7 +390,7 @@ struct ExpenseArchiveDetailView: View {
                 ALICard {
                     VStack(spacing: 0) {
                         ForEach(Array(snapshot.items.enumerated()), id: \.element.id) { index, item in
-                            itemRow(item)
+                            itemRow(item, currency: snapshot.currencyCode)
                             if index < snapshot.items.count - 1 {
                                 Divider().overlay(ALIColors.outline)
                             }
@@ -457,12 +457,12 @@ struct ExpenseArchiveDetailView: View {
         return String(localized: "Archived on \(date)")
     }
 
-    private func tile(_ title: LocalizedStringKey, _ value: Double, highlighted: Bool = false) -> some View {
+    private func tile(_ title: LocalizedStringKey, _ value: Double, _ currency: String, highlighted: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(ALITypography.labelLarge)
                 .foregroundStyle(ALIColors.mutedInk)
-            Text(value.formattedEuros)
+            Text(value.formattedAmount(currency))
                 .font(ALITypography.titleLarge)
                 .foregroundStyle(ALIColors.ink)
                 .lineLimit(1)
@@ -475,7 +475,7 @@ struct ExpenseArchiveDetailView: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(ALIColors.outline, lineWidth: 1))
     }
 
-    private func itemRow(_ item: ExpenseArchiveSnapshot.Item) -> some View {
+    private func itemRow(_ item: ExpenseArchiveSnapshot.Item, currency: String) -> some View {
         HStack(spacing: 12) {
             ALIIconView(icon: item.emoji, size: 20)
                 .frame(width: 24)
@@ -499,7 +499,7 @@ struct ExpenseArchiveDetailView: View {
             .fixedSize(horizontal: false, vertical: true)
             .layoutPriority(1)
             Spacer(minLength: 8)
-            Text((item.isIncome ? "+" : "-") + item.amount.formattedEuros)
+            Text((item.isIncome ? "+" : "-") + item.amount.formattedAmount(currency))
                 .font(ALITypography.bodyLarge)
                 .fixedSize()
                 .foregroundStyle(item.isIncome ? ALIColors.success : ALIColors.ink)

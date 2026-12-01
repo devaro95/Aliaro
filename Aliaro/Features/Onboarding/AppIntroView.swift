@@ -284,7 +284,7 @@ private struct WelcomeMockup: View {
         (ALIIcon.dining, ALIColors.weeklyMenuAccent),
         (ALIIcon.calendar, ALIColors.familyAccent),
         (ALIIcon.bell, ALIColors.remindersAccent),
-        (ALIIcon.euro, ALIColors.economiaAccent)
+        (ALIIcon.coins, ALIColors.economiaAccent)
     ]
 
     var body: some View {
@@ -682,7 +682,7 @@ private struct EconomyMockup: View {
                 Text("This month")
                     .font(mockCaption)
                     .foregroundStyle(ALIColors.mutedInk)
-                Text(482.30, format: .currency(code: "EUR"))
+                Text(verbatim: 482.30.formattedAmount(FamilyCurrency.device))
                     .font(.system(size: 20, weight: .black, design: .rounded))
                     .foregroundStyle(ALIColors.ink)
             }
@@ -711,7 +711,7 @@ private struct EconomyMockup: View {
                             .foregroundStyle(ALIColors.ink)
                             .lineLimit(1)
                         Spacer(minLength: 0)
-                        Text(e.2, format: .currency(code: "EUR"))
+                        Text(verbatim: e.2.formattedAmount(FamilyCurrency.device))
                             .font(mockTextBold)
                             .foregroundStyle(ALIColors.ink)
                         MockAvatar(initial: e.3, color: e.4, size: 14)

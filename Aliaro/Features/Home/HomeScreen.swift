@@ -719,7 +719,7 @@ struct HomeScreen: View {
                 .filter { !$0.isIncome && month.contains($0.occurredAt) }
                 .reduce(0) { $0 + $1.amount }
             if spent == 0 { return String(localized: "No expenses this month") }
-            return String(localized: "\(spent.formattedEuros) this month")
+            return String(localized: "\(spent.formattedAmount()) this month")
         case .board:
             let count = myBoardNotes.count
             if count == 0 { return String(localized: "No notes") }
@@ -842,7 +842,7 @@ struct HomeScreen: View {
     private var financesSummary: HomeSummary? {
         let settlements = FinanceBalances.settlements(expenses: expenses, members: members)
         guard let first = settlements.first else { return nil }
-        var detail = first.amount.formattedEuros
+        var detail = first.amount.formattedAmount()
         if settlements.count > 1 {
             detail += " · " + String(localized: "+\(settlements.count - 1) more")
         }

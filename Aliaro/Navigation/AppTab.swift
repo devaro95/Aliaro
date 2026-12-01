@@ -61,7 +61,7 @@ enum AppTab: Int, CaseIterable, Identifiable, Hashable {
         case .familyCalendar: return "calendar"
         case .reminders: return "bell.fill"
         case .board: return "pin.fill"
-        case .economia: return "eurosign.circle.fill"
+        case .economia: return "banknote.fill"
         case .wifi: return "wifi"
         case .places: return "map.fill"
         case .worldMap: return "globe.europe.africa.fill"

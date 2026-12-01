@@ -16,6 +16,9 @@ struct FamilySetupView: View {
     @State private var step: Step = .features
     @State private var disabledTabs: Set<String> = []
     @State private var favoriteTabs: [String] = AppTab.favorites(stored: [], excluding: []).map(\.settingsKey)
+    /// Starts as the phone's currency (see `FamilyService.createFamily`).
+    @State private var currency = FamilyCurrency.current
+    @State private var showCurrencyPicker = false
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -45,7 +48,9 @@ struct FamilySetupView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     switch step {
-                    case .features: featuresCard
+                    case .features:
+                        featuresCard
+                        if !disabledTabs.contains(AppTab.economia.settingsKey) { currencyCard }
                     case .bottomBar:
                         barPreview
                         favoritesCard
@@ -59,6 +64,9 @@ struct FamilySetupView: View {
         }
         .background(ALIColors.background)
         .animation(.easeInOut(duration: 0.2), value: step)
+        .sheet(isPresented: $showCurrencyPicker) {
+            CurrencyPickerSheet(selected: currency) { currency = $0 }
+        }
         .alert("Couldn't save", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
@@ -149,6 +157,17 @@ struct FamilySetupView: View {
                     .tint(tab.accent)
                     .disabled(isLastOn)
                 }
+            }
+        }
+    }
+
+    private var currencyCard: some View {
+        ALICard {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Choose the currency Finances uses for everyone in the group.")
+                    .font(ALITypography.bodyMedium)
+                    .foregroundStyle(ALIColors.mutedInk)
+                CurrencyRow(code: currency, enabled: !isSaving) { showCurrencyPicker = true }
             }
         }
     }
@@ -257,7 +276,7 @@ struct FamilySetupView: View {
             isSaving = true
             defer { isSaving = false }
             do {
-                try await familyService.completeInitialSetup(disabledTabs: disabledTabs, favoriteTabs: favoriteKeys)
+                try await familyService.completeInitialSetup(disabledTabs: disabledTabs, favoriteTabs: favoriteKeys, currency: currency)
             } catch {
                 errorMessage = error.localizedDescription
             }

@@ -34,6 +34,7 @@ struct EconomiaScreen: View {
     @State private var expensePendingDelete: Expense?
     @State private var expenseToEdit: Expense?
     @State private var showPaywall = false
+    @State private var showWhatsNew = false
     /// Top card: just your expenses and the family's total (default), or who owes whom.
     @AppStorage("economia.summaryMode") private var summaryMode: SummaryMode = .totals
 
@@ -43,6 +44,8 @@ struct EconomiaScreen: View {
     private var canAdd: Bool { currentMember?.can(.financesAdd) ?? true }
     private var canEdit: Bool { currentMember?.can(.financesEdit) ?? true }
     private var canDelete: Bool { currentMember?.can(.financesDelete) ?? true }
+    /// The currency can be changed by the creator or any admin.
+    private var canChangeCurrency: Bool { currentMember.map { $0.isCreator || $0.isAdmin } ?? false }
     /// Statistics need a subscription if `economiaStats` is currently premium.
     private var isStatsLocked: Bool { premium.isLocked(.economiaStats) }
 
@@ -98,6 +101,10 @@ struct EconomiaScreen: View {
                     }
                 }
 
+                if canChangeCurrency && familySession.showsCurrencyNotice {
+                    CurrencyNotice()
+                }
+
                 if !members.isEmpty {
                     balancesCard
                 }
@@ -108,7 +115,7 @@ struct EconomiaScreen: View {
 
                 if expenses.isEmpty {
                     ALIEmptyState(
-                        icon: ALIIcon.euro,
+                        icon: ALIIcon.coins,
                         title: "No transactions",
                         subtitle: "Add the group's first expense or income."
                     )
@@ -137,6 +144,23 @@ struct EconomiaScreen: View {
         }
         .sheet(isPresented: $showArchives) {
             ExpenseArchivesSheet()
+        }
+        .sheet(isPresented: $showWhatsNew) {
+            ALIWhatsNewSheet(
+                title: "New in Finances",
+                accent: ALIColors.economiaAccent,
+                items: [
+                    ALIWhatsNewItem(systemImage: "banknote.fill", title: "Choose your currency", text: "Finances can now use your group's currency."),
+                    ALIWhatsNewItem(systemImage: "slider.horizontal.3", title: "Where to change it", text: "People (your avatar on Home) → App features. The group's creator and admins can change it.")
+                ],
+                showsColors: false
+            )
+        }
+        .onAppear {
+            if ALIShowOnce.consume(ALIShowOnce.financesCurrency) {
+                Track.event("whats_new_shown", ["screen": "finances"])
+                showWhatsNew = true
+            }
         }
         .sheet(isPresented: $showPaywall) {
             PaywallView()
@@ -193,7 +217,8 @@ struct EconomiaScreen: View {
                 personName: expense.personName,
                 occurredAt: expense.occurredAt,
                 emoji: cats.first?.emoji ?? (expense.isIncome ? ALIIcon.coins : ALIIcon.receipt),
-                categoryNames: cats.map(\.displayName)
+                categoryNames: cats.map(\.displayName),
+                currency: familySession.currency
             )
         }
     }
@@ -349,7 +374,7 @@ struct EconomiaScreen: View {
         HStack {
             Text(label)
             Spacer()
-            Text(amount.formattedEuros).fontWeight(.semibold)
+            Text(amount.formattedAmount()).fontWeight(.semibold)
         }
         .font(ALITypography.bodyMedium)
         .foregroundStyle(ALIColors.ink)
@@ -402,7 +427,7 @@ struct EconomiaScreen: View {
                                 Text("owes")
                                 Text(settlement.to.name).fontWeight(.semibold)
                                 Spacer()
-                                Text(settlement.amount.formattedEuros)
+                                Text(settlement.amount.formattedAmount())
                                     .foregroundStyle(ALIColors.error)
                             }
                             .font(ALITypography.bodyMedium)
@@ -425,6 +450,7 @@ private struct ExpenseRowData: Identifiable {
     let occurredAt: Date
     let emoji: String
     let categoryNames: [String]
+    let currency: String
 }
 
 /// Row for a transaction: name, categories, who carried it out and when,
@@ -460,7 +486,7 @@ private struct ExpenseRow: View {
             .fixedSize(horizontal: false, vertical: true)
             .layoutPriority(1)
             Spacer(minLength: 8)
-            Text((row.isIncome ? "+" : "-") + row.amount.formattedEuros)
+            Text((row.isIncome ? "+" : "-") + row.amount.formattedAmount(row.currency))
                 .font(ALITypography.bodyLarge)
                 .fixedSize()
                 .foregroundStyle(row.isIncome ? ALIColors.success : ALIColors.ink)
@@ -743,15 +769,6 @@ private struct EconomiaRangeCalendar: View {
 }
 
 extension Double {
-    /// Euro currency format, consistent across the whole finances section.
-    var formattedEuros: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "EUR"
-        formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: self)) ?? String(format: "%.2f €", self)
-    }
-
     /// Indicates whether this amount matches a free-text search,
     /// accepting both comma and period as the decimal separator (e.g. "12,5" or "12.50").
     func matchesAmountQuery(_ query: String) -> Bool {
