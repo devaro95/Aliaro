@@ -1,5 +1,93 @@
 import SwiftUI
 
+/// Card that opens and closes: icon on an accent tile, title, a one-line
+/// summary of its current value and a chevron (App features, member
+/// permissions…). Same as `ALICollapsibleCard` on Android.
+struct ALICollapsibleCard<Content: View>: View {
+    let title: LocalizedStringKey
+    let summary: Text
+    let systemImage: String
+    var accent: Color = ALIColors.primary
+    @Binding var isExpanded: Bool
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ALICard {
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.25)) { isExpanded.toggle() }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: systemImage)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(ALIColors.onAccent)
+                            .frame(width: 38, height: 38)
+                            .background(accent)
+                            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(title)
+                                .font(ALITypography.titleLarge)
+                                .foregroundStyle(ALIColors.ink)
+                            summary
+                                .font(ALITypography.bodyMedium)
+                                .foregroundStyle(ALIColors.mutedInk)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(ALIColors.mutedInk)
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if isExpanded {
+                    Divider().overlay(ALIColors.outline)
+                        .padding(.vertical, 14)
+                    content
+                        .transition(.opacity)
+                }
+            }
+        }
+    }
+}
+
+/// Current choice of a picker (start screen, currency…): icon on an accent
+/// tile, label in ink and a chevron, so it reads as active (a pale accent
+/// text looked disabled).
+struct ALISelectionRow<Label: View>: View {
+    let systemImage: String
+    var accent: Color = ALIColors.primary
+    var enabled: Bool = true
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(ALIColors.onAccent)
+                .frame(width: 32, height: 32)
+                .background(enabled ? accent : ALIColors.outline)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            label
+                .font(ALITypography.bodyLarge.weight(.semibold))
+                .foregroundStyle(enabled ? ALIColors.ink : ALIColors.mutedInk)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(ALIColors.mutedInk)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(ALIColors.surfaceVariant)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(Rectangle())
+    }
+}
+
 /// Rounded card with a soft border — base building block of Aliaro's visual language.
 struct ALICard<Content: View>: View {
     var containerColor: Color = ALIColors.surface
