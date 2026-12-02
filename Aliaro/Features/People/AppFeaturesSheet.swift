@@ -20,6 +20,7 @@ struct AppFeaturesSheet: View {
     @State private var showCurrencyPicker = false
     /// Picked currency waiting for confirmation (amounts aren't converted).
     @State private var pendingCurrency: String?
+    @State private var showBalanceDraft = true
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -34,6 +35,11 @@ struct AppFeaturesSheet: View {
 
     /// No currency card while Finances is hidden.
     private var showsCurrency: Bool { !disabledTabsDraft.contains(AppTab.economia.settingsKey) }
+
+    /// The balance can be shown/hidden by the creator or any admin.
+    private var canChangeBalance: Bool {
+        members.first(where: { $0.isCurrentDevice }).map { $0.isCreator || $0.isAdmin } ?? false
+    }
 
     /// Screens that can be picked as the group's start screen: Home or
     /// any visible feature — never "People" (that's where this setting
@@ -67,7 +73,7 @@ struct AppFeaturesSheet: View {
                                 Image(systemName: "lock.fill")
                                     .foregroundStyle(ALIColors.mutedInk)
                                 Text(canChangeCurrency && showsCurrency
-                                    ? LocalizedStringKey("Only the group's creator can change these settings, except the currency")
+                                    ? LocalizedStringKey("Only the group's creator can change these settings, except the currency and the balance")
                                     : LocalizedStringKey("Only the admin can change this setting"))
                                     .font(ALITypography.bodyMedium)
                                     .foregroundStyle(ALIColors.mutedInk)
@@ -99,6 +105,24 @@ struct AppFeaturesSheet: View {
                     }
 
                     favoritesCard
+
+                    ALICard {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("Choose whether Finances shows who owes whom.")
+                                .font(ALITypography.bodyMedium)
+                                .foregroundStyle(ALIColors.mutedInk)
+                            Toggle(isOn: Binding(
+                                get: { showBalanceDraft },
+                                set: { setShowBalance($0) }
+                            )) {
+                                Label("Balance between you", systemImage: "scalemass")
+                                    .font(ALITypography.bodyLarge)
+                                    .foregroundStyle(canChangeBalance ? ALIColors.ink : ALIColors.mutedInk)
+                            }
+                            .tint(ALIColors.economiaAccent)
+                            .disabled(!canChangeBalance || isSaving)
+                        }
+                    }
 
                     ALICard {
                         VStack(alignment: .leading, spacing: 14) {
@@ -154,6 +178,10 @@ struct AppFeaturesSheet: View {
             disabledTabsDraft = familySession.disabledTabs
             startTabDraft = familySession.startTab
             favoriteTabsDraft = familySession.favoriteTabs
+            showBalanceDraft = familySession.showBalance != false
+        }
+        .onChange(of: familySession.showBalance) { _, newValue in
+            showBalanceDraft = newValue != false
         }
         .onChange(of: familySession.disabledTabs) { _, newValue in
             disabledTabsDraft = newValue
@@ -288,6 +316,20 @@ struct AppFeaturesSheet: View {
                 try await familyService.updateCurrency(code)
             } catch {
                 errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func setShowBalance(_ show: Bool) {
+        showBalanceDraft = show
+        Task {
+            isSaving = true
+            defer { isSaving = false }
+            do {
+                try await familyService.updateShowBalance(show)
+            } catch {
+                errorMessage = error.localizedDescription
+                showBalanceDraft = familySession.showBalance != false // revert on failure
             }
         }
     }

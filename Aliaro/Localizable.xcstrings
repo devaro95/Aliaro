@@ -232,6 +232,38 @@
         }
       }
     },
+    "%@ pays %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ pays %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ paga a %2$@"
+          }
+        }
+      }
+    },
+    "%@ pays %@. It will show up as a reimbursement and their balance will be settled." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ pays %2$@. It will show up as a reimbursement and their balance will be settled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ paga a %2$@. Aparecerá como reembolso y su balance quedará saldado."
+          }
+        }
+      }
+    },
     "Add and edit networks" : {
       "localizations" : {
         "en" : {
@@ -292,6 +324,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajustar foto"
+          }
+        }
+      }
+    },
+    "Choose whether Finances shows who owes whom." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige si Finanzas muestra quién debe a quién."
           }
         }
       }
@@ -424,6 +466,36 @@
         }
       }
     },
+    "Hide balance" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar balance"
+          }
+        }
+      }
+    },
+    "It splits expenses equally and works out who owes whom. If your family doesn't use it, you can hide it for everyone. You can change this in App features." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparte los gastos a partes iguales y calcula quién debe a quién. Si en tu familia no lo usáis, puedes ocultarlo para todos. Podrás cambiarlo en Funciones de la app."
+          }
+        }
+      }
+    },
+    "Keep balance" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener balance"
+          }
+        }
+      }
+    },
     "Manage place categories" : {
       "localizations" : {
         "en" : {
@@ -440,6 +512,26 @@
         }
       }
     },
+    "Mark as paid" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcar como pagado"
+          }
+        }
+      }
+    },
+    "Mark as paid?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Marcar como pagado?"
+          }
+        }
+      }
+    },
     "Mark visited countries" : {
       "localizations" : {
         "en" : {
@@ -452,6 +544,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marcar países visitados"
+          }
+        }
+      }
+    },
+    "Paid" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagado"
+          }
+        }
+      }
+    },
+    "Reimbursement · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolso · %@"
+          }
+        }
+      }
+    },
+    "Show the balance between you?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Mostramos el balance entre vosotros?"
           }
         }
       }
@@ -9225,18 +9347,18 @@
         }
       }
     },
-    "Only the group's creator can change these settings, except the currency" : {
+    "Only the group's creator can change these settings, except the currency and the balance" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only the group's creator can change these settings, except the currency"
+            "value" : "Only the group's creator can change these settings, except the currency and the balance"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo quien creó el grupo puede cambiar estos ajustes, salvo la moneda"
+            "value" : "Solo quien creó el grupo puede cambiar estos ajustes, salvo la moneda y el balance"
           }
         }
       }
