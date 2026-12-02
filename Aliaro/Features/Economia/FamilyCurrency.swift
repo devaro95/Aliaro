@@ -92,17 +92,9 @@ struct CurrencyRow: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 10) {
-                Image(systemName: "banknote.fill")
+            ALISelectionRow(systemImage: "banknote.fill", accent: ALIColors.economiaAccent, enabled: enabled) {
                 Text(verbatim: "\(FamilyCurrency.name(code)) (\(code))")
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
             }
-            .font(ALITypography.bodyLarge)
-            .foregroundStyle(enabled ? ALIColors.peopleAccent : ALIColors.mutedInk)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
