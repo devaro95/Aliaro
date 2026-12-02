@@ -56,11 +56,11 @@ struct FamilySetupView: View {
                         favoritesCard
                     }
                     changeLaterHint
+                    // The buttons scroll with the content (only the header stays fixed).
+                    footer
                 }
                 .padding(20)
             }
-
-            footer
         }
         .background(ALIColors.background)
         .animation(.easeInOut(duration: 0.2), value: step)
@@ -118,9 +118,7 @@ struct FamilySetupView: View {
                     .disabled(isSaving)
             }
         }
-        .padding(.horizontal, 20)
         .padding(.top, 8)
-        .padding(.bottom, 16)
     }
 
     private var changeLaterHint: some View {
@@ -195,7 +193,8 @@ struct FamilySetupView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
-                .foregroundStyle(tab.accent)
+                // Same colors as the real bar (ALIBottomBar): Home as the selected tab.
+                .foregroundStyle(tab == .home ? ALIColors.ink : ALIColors.mutedInk)
                 .frame(maxWidth: .infinity)
             }
         }
