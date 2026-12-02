@@ -4,8 +4,8 @@ import SwiftData
 /// Lets the family group choose which features are available to
 /// everyone, which (up to 5) are favorites in the bottom bar (next to Home), and
 /// which screen the app opens on. Anyone in the group can open
-/// this to see the current setup, but only the group's creator (admin)
-/// can actually change it — everyone else gets every control locked,
+/// this to see the current setup, but only the group's creator and its
+/// admins can change it — everyone else gets every control locked,
 /// with a banner explaining why.
 struct AppFeaturesSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -24,8 +24,9 @@ struct AppFeaturesSheet: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
 
+    /// The creator or any admin can change everything here.
     private var isAdmin: Bool {
-        members.first(where: { $0.isCurrentDevice })?.isCreator ?? false
+        members.first(where: { $0.isCurrentDevice }).map { $0.isCreator || $0.isAdmin } ?? false
     }
 
     /// The currency can be changed by the creator or any admin.
@@ -72,9 +73,7 @@ struct AppFeaturesSheet: View {
                             HStack(alignment: .top, spacing: 10) {
                                 Image(systemName: "lock.fill")
                                     .foregroundStyle(ALIColors.mutedInk)
-                                Text(canChangeCurrency && showsCurrency
-                                    ? LocalizedStringKey("Only the group's creator can change these settings, except the currency and the balance")
-                                    : LocalizedStringKey("Only the admin can change this setting"))
+                                Text("Only the group's creator and admins can change these settings")
                                     .font(ALITypography.bodyMedium)
                                     .foregroundStyle(ALIColors.mutedInk)
                             }

@@ -9379,34 +9379,18 @@
         }
       }
     },
-    "Only the group's creator can change these settings, except the currency and the balance" : {
+    "Only the group's creator and admins can change these settings" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only the group's creator can change these settings, except the currency and the balance"
+            "value" : "Only the group's creator and admins can change these settings"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo quien creó el grupo puede cambiar estos ajustes, salvo la moneda y el balance"
-          }
-        }
-      }
-    },
-    "Only the admin can change this setting" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only the admin can change this setting"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo el administrador puede cambiar esta configuración"
+            "value" : "Solo quien creó el grupo y los admins pueden cambiar estos ajustes"
           }
         }
       }
