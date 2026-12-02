@@ -23,7 +23,9 @@ final class WhatsNew: ObservableObject {
     /// Main tabs on screen: show it if this device hasn't seen this release's yet.
     func showIfNeeded() {
         guard defaults.string(forKey: Self.seenKey) != Self.release else { return }
-        markSeen()
+        // Not `markSeen()`: that one also skips the Finances news, which this
+        // user (updating from an older version) should still see.
+        defaults.set(Self.release, forKey: Self.seenKey)
         Track.event("whats_new_shown", ["screen": "app_update", "release": Self.release])
         // A beat so it lands after the tabs appear.
         Task {
@@ -35,6 +37,7 @@ final class WhatsNew: ObservableObject {
     /// Group created or joined on this version: nothing to announce to them.
     func markSeen() {
         defaults.set(Self.release, forKey: Self.seenKey)
+        _ = ALIShowOnce.consume(ALIShowOnce.financesCurrency)
     }
 
     /// Debug menu: show it now (after the debug sheet closes).

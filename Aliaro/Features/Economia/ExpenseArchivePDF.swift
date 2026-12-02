@@ -38,8 +38,8 @@ enum ExpenseArchivePDF {
 
     /// PDF of the live (not archived) finances, so they can be kept or
     /// sent without starting again from zero.
-    static func makeCurrent(expenses: [Expense], categories: [ExpenseCategory], members: [FamilyMember]) throws -> URL {
-        let snapshot = ExpenseArchiveSnapshot(expenses: expenses, categories: categories, members: members)
+    static func makeCurrent(expenses: [Expense], reimbursements: [ExpenseSettlement] = [], categories: [ExpenseCategory], members: [FamilyMember]) throws -> URL {
+        let snapshot = ExpenseArchiveSnapshot(expenses: expenses, reimbursements: reimbursements, categories: categories, members: members)
         let dates = expenses.map(\.occurredAt)
         let start = dates.min() ?? .now
         let end = dates.max() ?? .now
@@ -205,9 +205,9 @@ private struct ExpenseArchivePDFPage: View {
                 .padding(.top, 4)
 
             HStack(spacing: 10) {
-                summaryTile(title: "Spent", value: content.snapshot.totalExpenses.formattedEuros)
-                summaryTile(title: "Income", value: content.snapshot.totalIncome.formattedEuros)
-                summaryTile(title: "Net expense", value: content.snapshot.net.formattedEuros, highlighted: true)
+                summaryTile(title: "Spent", value: content.snapshot.totalExpenses.formattedAmount(content.snapshot.currencyCode))
+                summaryTile(title: "Income", value: content.snapshot.totalIncome.formattedAmount(content.snapshot.currencyCode))
+                summaryTile(title: "Net expense", value: content.snapshot.net.formattedAmount(content.snapshot.currencyCode), highlighted: true)
             }
             .padding(.top, 18)
 
@@ -222,7 +222,7 @@ private struct ExpenseArchivePDFPage: View {
                             Text("owes")
                             Text(s.to).fontWeight(.semibold)
                             Spacer()
-                            Text(s.amount.formattedEuros).fontWeight(.semibold)
+                            Text(s.amount.formattedAmount(content.snapshot.currencyCode)).fontWeight(.semibold)
                         }
                         .font(.system(size: 11))
                         .foregroundStyle(PDFColors.ink)
@@ -311,7 +311,7 @@ private struct ExpenseArchivePDFPage: View {
                 .foregroundStyle(PDFColors.ink)
                 .lineLimit(1)
                 .frame(width: personWidth, alignment: .leading)
-            Text((item.isIncome ? "+" : "-") + item.amount.formattedEuros)
+            Text((item.isIncome ? "+" : "-") + item.amount.formattedAmount(content.snapshot.currencyCode))
                 .fontWeight(.semibold)
                 .foregroundStyle(item.isIncome ? Color(hex: 0x2E9C7A) : PDFColors.ink)
                 .frame(width: amountWidth, alignment: .trailing)

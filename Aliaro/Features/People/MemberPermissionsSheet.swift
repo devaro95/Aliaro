@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Lets an admin (the group's creator, or a member promoted to admin)
-/// change what another member is allowed to do: turn individual
-/// permissions on/off, or make them an admin themselves. Never opened
-/// (editably) for the creator — their permissions can't be restricted.
+/// Full screen where an admin (the group's creator, or a member promoted to
+/// admin) changes what another member is allowed to do: turn individual
+/// permissions on/off (one collapsible card per feature), or make them an
+/// admin themselves. Never opened (editably) for the creator — their
+/// permissions can't be restricted.
 struct MemberPermissionsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var familyService: FamilyService
@@ -14,6 +15,8 @@ struct MemberPermissionsSheet: View {
     @State private var isAdminDraft = false
     @State private var isSaving = false
     @State private var errorMessage: String?
+    /// Features whose permissions are open (all closed on entry).
+    @State private var expanded: Set<FamilyPermission.Section> = []
 
     private var isCreator: Bool { member.isCreator }
 
@@ -53,9 +56,13 @@ struct MemberPermissionsSheet: View {
             .background(ALIColors.background)
             .navigationTitle(member.name)
             .navigationBarTitleDisplayMode(.large)
-            .presentationDragIndicator(.visible)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
         }
-        .presentationDetents([.medium, .large])
+        .tint(ALIColors.ink)
         .task {
             restrictedDraft = Set(member.restrictedPermissions)
             isAdminDraft = member.isAdmin
@@ -84,26 +91,31 @@ struct MemberPermissionsSheet: View {
         }
     }
 
+    /// One collapsible card per feature; closed it shows how many are allowed.
     private func permissionsCard(for section: FamilyPermission.Section) -> some View {
-        ALICard {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(section.label)
-                    .font(ALITypography.labelLarge)
-                    .foregroundStyle(ALIColors.mutedInk)
-
-                VStack(spacing: 10) {
-                    ForEach(section.permissions) { permission in
-                        Toggle(isOn: Binding(
-                            get: { isGranted(permission) },
-                            set: { toggle(permission, isOn: $0) }
-                        )) {
-                            Text(permission.label)
-                                .font(ALITypography.bodyLarge)
-                                .foregroundStyle(isAdminDraft ? ALIColors.mutedInk : ALIColors.ink)
-                        }
-                        .tint(section.accent)
-                        .disabled(isSaving || isAdminDraft)
+        let allowed = section.permissions.filter(isGranted).count
+        return ALICollapsibleCard(
+            title: section.label,
+            summary: Text("\(allowed) of \(section.permissions.count) allowed"),
+            systemImage: section.tab.systemImage,
+            accent: section.accent,
+            isExpanded: Binding(
+                get: { expanded.contains(section) },
+                set: { if $0 { expanded.insert(section) } else { expanded.remove(section) } }
+            )
+        ) {
+            VStack(spacing: 10) {
+                ForEach(section.permissions) { permission in
+                    Toggle(isOn: Binding(
+                        get: { isGranted(permission) },
+                        set: { toggle(permission, isOn: $0) }
+                    )) {
+                        Text(permission.label)
+                            .font(ALITypography.bodyLarge)
+                            .foregroundStyle(isAdminDraft ? ALIColors.mutedInk : ALIColors.ink)
                     }
+                    .tint(section.accent)
+                    .disabled(isSaving || isAdminDraft)
                 }
             }
         }
@@ -138,11 +150,33 @@ struct MemberPermissionsSheet: View {
                     restrictedPermissions: restrictedPermissions,
                     isAdmin: isAdmin
                 )
+                // Local copy too: reopening the screen mustn't depend on the realtime echo.
+                member.restrictedPermissions = restrictedPermissions.sorted()
+                member.isAdmin = isAdmin
             } catch {
                 errorMessage = error.localizedDescription
                 restrictedDraft = previousRestricted
                 isAdminDraft = previousAdmin
             }
+        }
+    }
+}
+
+private extension FamilyPermission.Section {
+    /// The feature this section belongs to (for its icon).
+    var tab: AppTab {
+        switch self {
+        case .weeklyMenu: .weeklyMenu
+        case .recipes: .recipes
+        case .shopping: .shoppingList
+        case .calendar: .familyCalendar
+        case .reminders: .reminders
+        case .tasks: .houseTasks
+        case .board: .board
+        case .finances: .economia
+        case .wifi: .wifi
+        case .places: .places
+        case .worldMap: .worldMap
         }
     }
 }

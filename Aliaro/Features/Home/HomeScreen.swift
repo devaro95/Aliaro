@@ -52,6 +52,8 @@ struct HomeScreen: View {
     private var boardNotes: [BoardNote]
     /// Only a re-render trigger — see `expenses`.
     @Query private var allExpenses: [Expense]
+    /// Only a re-render trigger — see `reimbursements`.
+    @Query private var allReimbursements: [ExpenseSettlement]
 
     @State private var showPaywall = false
     @State private var showCustomize = false
@@ -95,6 +97,11 @@ struct HomeScreen: View {
     private var expenses: [Expense] {
         _ = allExpenses.count
         return (try? modelContext.fetch(FetchDescriptor<Expense>())) ?? []
+    }
+
+    private var reimbursements: [ExpenseSettlement] {
+        _ = allReimbursements.count
+        return (try? modelContext.fetch(FetchDescriptor<ExpenseSettlement>())) ?? []
     }
 
     private var currentMember: FamilyMember? { members.first(where: \.isCurrentDevice) }
@@ -719,7 +726,7 @@ struct HomeScreen: View {
                 .filter { !$0.isIncome && month.contains($0.occurredAt) }
                 .reduce(0) { $0 + $1.amount }
             if spent == 0 { return String(localized: "No expenses this month") }
-            return String(localized: "\(spent.formattedEuros) this month")
+            return String(localized: "\(spent.formattedAmount()) this month")
         case .board:
             let count = myBoardNotes.count
             if count == 0 { return String(localized: "No notes") }
@@ -840,9 +847,11 @@ struct HomeScreen: View {
     }
 
     private var financesSummary: HomeSummary? {
-        let settlements = FinanceBalances.settlements(expenses: expenses, members: members)
+        // The admin can hide the balance for the whole group.
+        guard familySession.showBalance != false else { return nil }
+        let settlements = FinanceBalances.settlements(expenses: expenses, reimbursements: reimbursements, members: members)
         guard let first = settlements.first else { return nil }
-        var detail = first.amount.formattedEuros
+        var detail = first.amount.formattedAmount()
         if settlements.count > 1 {
             detail += " · " + String(localized: "+\(settlements.count - 1) more")
         }

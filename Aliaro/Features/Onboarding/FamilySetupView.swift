@@ -16,6 +16,9 @@ struct FamilySetupView: View {
     @State private var step: Step = .features
     @State private var disabledTabs: Set<String> = []
     @State private var favoriteTabs: [String] = AppTab.favorites(stored: [], excluding: []).map(\.settingsKey)
+    /// Starts as the phone's currency (see `FamilyService.createFamily`).
+    @State private var currency = FamilyCurrency.current
+    @State private var showCurrencyPicker = false
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -45,20 +48,25 @@ struct FamilySetupView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     switch step {
-                    case .features: featuresCard
+                    case .features:
+                        featuresCard
+                        if !disabledTabs.contains(AppTab.economia.settingsKey) { currencyCard }
                     case .bottomBar:
                         barPreview
                         favoritesCard
                     }
                     changeLaterHint
+                    // The buttons scroll with the content (only the header stays fixed).
+                    footer
                 }
                 .padding(20)
             }
-
-            footer
         }
         .background(ALIColors.background)
         .animation(.easeInOut(duration: 0.2), value: step)
+        .sheet(isPresented: $showCurrencyPicker) {
+            CurrencyPickerSheet(selected: currency) { currency = $0 }
+        }
         .alert("Couldn't save", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
@@ -110,9 +118,7 @@ struct FamilySetupView: View {
                     .disabled(isSaving)
             }
         }
-        .padding(.horizontal, 20)
         .padding(.top, 8)
-        .padding(.bottom, 16)
     }
 
     private var changeLaterHint: some View {
@@ -153,6 +159,17 @@ struct FamilySetupView: View {
         }
     }
 
+    private var currencyCard: some View {
+        ALICard {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Choose the currency Finances uses for everyone in the group.")
+                    .font(ALITypography.bodyMedium)
+                    .foregroundStyle(ALIColors.mutedInk)
+                CurrencyRow(code: currency, enabled: !isSaving) { showCurrencyPicker = true }
+            }
+        }
+    }
+
     private func toggleFeature(_ tab: AppTab, isOn: Bool) {
         if isOn {
             disabledTabs.remove(tab.settingsKey)
@@ -176,7 +193,8 @@ struct FamilySetupView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
-                .foregroundStyle(tab.accent)
+                // Same colors as the real bar (ALIBottomBar): Home as the selected tab.
+                .foregroundStyle(tab == .home ? ALIColors.ink : ALIColors.mutedInk)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -257,7 +275,7 @@ struct FamilySetupView: View {
             isSaving = true
             defer { isSaving = false }
             do {
-                try await familyService.completeInitialSetup(disabledTabs: disabledTabs, favoriteTabs: favoriteKeys)
+                try await familyService.completeInitialSetup(disabledTabs: disabledTabs, favoriteTabs: favoriteKeys, currency: currency)
             } catch {
                 errorMessage = error.localizedDescription
             }

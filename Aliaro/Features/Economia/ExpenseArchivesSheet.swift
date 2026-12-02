@@ -28,6 +28,13 @@ struct ExpenseArchivesSheet: View {
     }
     @Query(sort: \FamilyMember.createdAt) private var members: [FamilyMember]
     @Query(sort: \ExpenseCategory.createdAt) private var categories: [ExpenseCategory]
+    @Query(sort: \ExpenseSettlement.occurredAt, order: .reverse) private var allReimbursements: [ExpenseSettlement]
+    /// Fresh fetch for the same reason as `expenses` (archiving deletes them all).
+    private var reimbursements: [ExpenseSettlement] {
+        _ = allReimbursements.count
+        let descriptor = FetchDescriptor<ExpenseSettlement>(sortBy: [SortDescriptor(\.occurredAt, order: .reverse)])
+        return (try? modelContext.fetch(descriptor)) ?? []
+    }
     @Query(sort: \ExpenseArchive.createdAt, order: .reverse) private var allArchives: [ExpenseArchive]
     /// Fresh fetch for the same reason as `expenses`.
     private var archives: [ExpenseArchive] {
@@ -205,7 +212,7 @@ struct ExpenseArchivesSheet: View {
                         ALISecondaryButton(text: "View PDF without archiving") {
                             Track.event("finance_pdf_view", ["source": "current", "transactions": shownExpenses.count])
                             previewURL = try? ExpenseArchivePDF.makeCurrent(
-                                expenses: expenses, categories: categories, members: members
+                                expenses: expenses, reimbursements: reimbursements, categories: categories, members: members
                             )
                         }
                     }
@@ -232,6 +239,8 @@ struct ExpenseArchivesSheet: View {
         guard !name.isEmpty, !expenses.isEmpty else { return }
 
         let current = expenses
+        let currentReimbursements = reimbursements
+        let reimbursementIDs = currentReimbursements.map(\.id)
         let ids = current.map(\.id)
         let dates = current.map(\.occurredAt)
         let actorName = familySession.memberID.flatMap { modelContext.familyMemberName(id: $0) }
@@ -240,7 +249,7 @@ struct ExpenseArchivesSheet: View {
             startDate: dates.min() ?? .now,
             endDate: dates.max() ?? .now,
             archivedByName: actorName,
-            snapshot: ExpenseArchiveSnapshot(expenses: current, categories: categories, members: members)
+            snapshot: ExpenseArchiveSnapshot(expenses: current, reimbursements: currentReimbursements, categories: categories, members: members)
         )
 
         isArchiving = true
@@ -261,6 +270,13 @@ struct ExpenseArchivesSheet: View {
         for id in ids {
             if let expense = try? modelContext.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.id == id })).first {
                 modelContext.delete(expense)
+            }
+        }
+        // The server clears the reimbursements itself when the archive is
+        // inserted (trigger); drop the local copies right away too.
+        for id in reimbursementIDs {
+            if let reimbursement = try? modelContext.fetch(FetchDescriptor<ExpenseSettlement>(predicate: #Predicate { $0.id == id })).first {
+                modelContext.delete(reimbursement)
             }
         }
         try? modelContext.save()
@@ -360,10 +376,13 @@ struct ExpenseArchiveDetailView: View {
                     }
                 }
 
-                HStack(spacing: 10) {
-                    tile("Spent", snapshot.totalExpenses)
-                    tile("Income", snapshot.totalIncome)
-                    tile("Net expense", snapshot.net, highlighted: true)
+                // Net expense big on top; spent and income as two equal tiles below.
+                VStack(spacing: 10) {
+                    tile("Net expense", snapshot.net, snapshot.currencyCode, highlighted: true)
+                    HStack(spacing: 10) {
+                        tile("Spent", snapshot.totalExpenses, snapshot.currencyCode)
+                        tile("Income", snapshot.totalIncome, snapshot.currencyCode)
+                    }
                 }
 
                 if !snapshot.settlements.isEmpty {
@@ -378,7 +397,7 @@ struct ExpenseArchiveDetailView: View {
                                     Text("owes")
                                     Text(s.to).fontWeight(.semibold)
                                     Spacer()
-                                    Text(s.amount.formattedEuros).foregroundStyle(ALIColors.error)
+                                    Text(s.amount.formattedAmount(snapshot.currencyCode)).foregroundStyle(ALIColors.error)
                                 }
                                 .font(ALITypography.bodyMedium)
                                 .foregroundStyle(ALIColors.ink)
@@ -387,14 +406,26 @@ struct ExpenseArchiveDetailView: View {
                     }
                 }
 
-                ALICard {
-                    VStack(spacing: 0) {
-                        ForEach(Array(snapshot.items.enumerated()), id: \.element.id) { index, item in
-                            itemRow(item)
-                            if index < snapshot.items.count - 1 {
-                                Divider().overlay(ALIColors.outline)
+                // Same as the Finances list: a header per day, then its expenses and reimbursements.
+                ForEach(archiveSections(snapshot)) { section in
+                    switch section {
+                    case .day(let day):
+                        FinanceDayHeader(day: day)
+                    case .items(let items):
+                        ALICard {
+                            VStack(spacing: 0) {
+                                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                                    itemRow(item, currency: snapshot.currencyCode)
+                                    if index < items.count - 1 {
+                                        Divider().overlay(ALIColors.outline)
+                                    }
+                                }
                             }
                         }
+                    case .reimbursement(let r):
+                        ReimbursementCard(
+                            from: r.from, to: r.to, amount: r.amount, date: r.date, currency: snapshot.currencyCode, showsDate: false
+                        )
                     }
                 }
             }
@@ -457,13 +488,59 @@ struct ExpenseArchiveDetailView: View {
         return String(localized: "Archived on \(date)")
     }
 
-    private func tile(_ title: LocalizedStringKey, _ value: Double, highlighted: Bool = false) -> some View {
+    private enum ArchiveSection: Identifiable {
+        case day(Date)
+        case items([ExpenseArchiveSnapshot.Item])
+        case reimbursement(ExpenseArchiveSnapshot.Reimbursement)
+
+        var id: String {
+            switch self {
+            case .day(let date): return "day-\(date.timeIntervalSince1970)"
+            case .items(let items): return items[0].id.uuidString
+            case .reimbursement(let r): return r.id.uuidString
+            }
+        }
+    }
+
+    /// Items and reimbursements by date (newest first), under a header per
+    /// day: runs of items share one card, each reimbursement gets its own.
+    private func archiveSections(_ snapshot: ExpenseArchiveSnapshot) -> [ArchiveSection] {
+        let items = snapshot.items.sorted { $0.occurredAt > $1.occurredAt }
+        let reimbursements = (snapshot.reimbursements ?? []).sorted { $0.occurredAt > $1.occurredAt }
+        let calendar = Calendar.current
+        var sections: [ArchiveSection] = []
+        var run: [ExpenseArchiveSnapshot.Item] = []
+        var currentDay: Date?
+        func startDay(_ date: Date) {
+            let day = calendar.startOfDay(for: date)
+            guard day != currentDay else { return }
+            if !run.isEmpty { sections.append(.items(run)); run = [] }
+            sections.append(.day(day))
+            currentDay = day
+        }
+        var i = 0, j = 0
+        while i < items.count || j < reimbursements.count {
+            let takeItem = j >= reimbursements.count || (i < items.count && items[i].occurredAt >= reimbursements[j].occurredAt)
+            if takeItem {
+                startDay(items[i].date)
+                run.append(items[i]); i += 1
+            } else {
+                startDay(reimbursements[j].date)
+                if !run.isEmpty { sections.append(.items(run)); run = [] }
+                sections.append(.reimbursement(reimbursements[j])); j += 1
+            }
+        }
+        if !run.isEmpty { sections.append(.items(run)) }
+        return sections
+    }
+
+    private func tile(_ title: LocalizedStringKey, _ value: Double, _ currency: String, highlighted: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(ALITypography.labelLarge)
                 .foregroundStyle(ALIColors.mutedInk)
-            Text(value.formattedEuros)
-                .font(ALITypography.titleLarge)
+            Text(value.formattedAmount(currency))
+                .font(highlighted ? ALITypography.headlineMedium : ALITypography.titleLarge)
                 .foregroundStyle(ALIColors.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -475,7 +552,7 @@ struct ExpenseArchiveDetailView: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(ALIColors.outline, lineWidth: 1))
     }
 
-    private func itemRow(_ item: ExpenseArchiveSnapshot.Item) -> some View {
+    private func itemRow(_ item: ExpenseArchiveSnapshot.Item, currency: String) -> some View {
         HStack(spacing: 12) {
             ALIIconView(icon: item.emoji, size: 20)
                 .frame(width: 24)
@@ -490,16 +567,15 @@ struct ExpenseArchiveDetailView: View {
                         .foregroundStyle(ALIColors.mutedInk)
                         .lineLimit(2)
                 }
-                Text("\(item.personName) · \(item.date.formatted(date: .abbreviated, time: .omitted))")
+                Text(item.personName)
                     .font(ALITypography.labelLarge)
                     .foregroundStyle(ALIColors.mutedInk)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
             }
             .fixedSize(horizontal: false, vertical: true)
             .layoutPriority(1)
             Spacer(minLength: 8)
-            Text((item.isIncome ? "+" : "-") + item.amount.formattedEuros)
+            Text((item.isIncome ? "+" : "-") + item.amount.formattedAmount(currency))
                 .font(ALITypography.bodyLarge)
                 .fixedSize()
                 .foregroundStyle(item.isIncome ? ALIColors.success : ALIColors.ink)

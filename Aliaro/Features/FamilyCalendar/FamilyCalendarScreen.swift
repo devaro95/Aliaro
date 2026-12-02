@@ -34,7 +34,6 @@ struct FamilyCalendarScreen: View {
     @State private var eventPendingDelete: FamilyEvent?
     @State private var viewMode: ViewMode = .month
     @State private var showPaywall = false
-    @State private var showWhatsNew = false
 
     /// The "by person" view needs a subscription if `familyCalendarPeople`
     /// is currently premium — it still opens, as a preview with sample data.
@@ -229,23 +228,6 @@ struct FamilyCalendarScreen: View {
                     detailEvent = nil
                 }
             )
-        }
-        .sheet(isPresented: $showWhatsNew) {
-            ALIWhatsNewSheet(
-                title: "New in the Family calendar",
-                accent: ALIColors.familyAccent,
-                items: [
-                    ALIWhatsNewItem(systemImage: "repeat", title: "Repeating events", text: "Repeat any event every few days, weeks, months or years."),
-                    ALIWhatsNewItem(systemImage: "paintpalette.fill", title: "Colors", text: "Pick from 30 colors so each event stands out on the calendar.")
-                ],
-                tip: "Tip: open your existing events and edit them to add a color or a repetition."
-            )
-        }
-        .onAppear {
-            if ALIShowOnce.consume("whats_new_calendar_repeat_colors_v1") {
-                Track.event("whats_new_shown", ["screen": "calendar"])
-                showWhatsNew = true
-            }
         }
         .sheet(isPresented: $showPaywall) {
             PaywallView()

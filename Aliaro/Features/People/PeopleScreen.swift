@@ -84,7 +84,7 @@ struct PeopleScreen: View {
         .sheet(isPresented: $showInviteSheet) {
             InviteQRSheet()
         }
-        .sheet(isPresented: $showFeaturesSheet) {
+        .fullScreenCover(isPresented: $showFeaturesSheet) {
             AppFeaturesSheet()
         }
         .sheet(isPresented: $showHistorialSheet) {
@@ -93,7 +93,7 @@ struct PeopleScreen: View {
         .sheet(isPresented: $showPaywall) {
             PaywallView()
         }
-        .sheet(item: $memberForPermissions) { member in
+        .fullScreenCover(item: $memberForPermissions) { member in
             MemberPermissionsSheet(member: member)
         }
         .sheet(isPresented: $showAccountScreen) {
