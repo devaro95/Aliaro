@@ -334,29 +334,13 @@ struct EconomiaScreen: View {
         return sections
     }
 
-    /// "Today", "Yesterday" or "Tuesday, November 13" (with the year if it isn't this one).
-    private func dayTitle(_ day: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDateInToday(day) { return String(localized: "Today") }
-        if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
-        let sameYear = calendar.isDate(day, equalTo: .now, toGranularity: .year)
-        let text = sameYear
-            ? day.formatted(.dateTime.weekday(.wide).day().month(.wide))
-            : day.formatted(.dateTime.weekday(.wide).day().month(.wide).year())
-        return text.prefix(1).uppercased() + text.dropFirst()
-    }
 
     private func transactionList(_ sections: [ListSection]) -> some View {
         VStack(spacing: 12) {
             ForEach(sections) { section in
                 switch section {
                 case .day(let day):
-                    Text(dayTitle(day))
-                        .font(ALITypography.labelLarge)
-                        .foregroundStyle(ALIColors.mutedInk)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 6)
-                        .padding(.leading, 4)
+                    FinanceDayHeader(day: day)
                 case .expenses(let rows):
                     expenseList(rows)
                 case .reimbursement(let row):
@@ -668,6 +652,33 @@ struct EconomiaScreen: View {
                 }
             }
         }
+    }
+}
+
+/// Day header of the Finances lists (current and archived): "Today",
+/// "Yesterday" or "Tuesday, November 13" (with the year if it isn't this one).
+func financeDayTitle(_ day: Date) -> String {
+    let calendar = Calendar.current
+    if calendar.isDateInToday(day) { return String(localized: "Today") }
+    if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
+    let sameYear = calendar.isDate(day, equalTo: .now, toGranularity: .year)
+    let text = sameYear
+        ? day.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        : day.formatted(.dateTime.weekday(.wide).day().month(.wide).year())
+    return text.prefix(1).uppercased() + text.dropFirst()
+}
+
+/// Header of a day in the Finances lists.
+struct FinanceDayHeader: View {
+    let day: Date
+
+    var body: some View {
+        Text(financeDayTitle(day))
+            .font(ALITypography.labelLarge)
+            .foregroundStyle(ALIColors.mutedInk)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 6)
+            .padding(.leading, 4)
     }
 }
 
