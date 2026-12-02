@@ -16,6 +16,8 @@ struct AddExpenseSheet: View {
     @Query(sort: \ExpenseCategory.createdAt) private var categories: [ExpenseCategory]
 
     let expenseToEdit: Expense?
+    /// Deletes the expense being edited (trash button at the top); nil = no permission.
+    var onDelete: (() -> Void)? = nil
 
     @State private var name = ""
     @State private var amountText = ""
@@ -24,6 +26,7 @@ struct AddExpenseSheet: View {
     @State private var categoryIDs: Set<UUID> = []
     @State private var showAddCategorySheet = false
     @State private var showPaywall = false
+    @State private var showDeleteConfirm = false
 
     private var isEditing: Bool { expenseToEdit != nil }
 
@@ -89,6 +92,25 @@ struct AddExpenseSheet: View {
             .navigationTitle(isEditing ? (isIncome ? "Edit income" : "Edit expense") : (isIncome ? "New income" : "New expense"))
             .navigationBarTitleDisplayMode(.large)
             .presentationDragIndicator(.visible)
+            .toolbar {
+                if isEditing, onDelete != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        // Plain toolbar button (as in the archive): iOS already draws
+                        // its glass circle, our own circle showed a second background.
+                        Button {
+                            Track.event("expense_delete_tap", ["is_income": isIncome])
+                            showDeleteConfirm = true
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .accessibilityLabel("Delete")
+                    }
+                }
+            }
+            .aliDeleteConfirmDialog(isPresented: $showDeleteConfirm, itemName: expenseToEdit?.name ?? "") {
+                onDelete?()
+                dismiss()
+            }
             .onAppear {
                 if let expense = expenseToEdit {
                     name = expense.name

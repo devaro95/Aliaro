@@ -164,7 +164,7 @@ struct EconomiaScreen: View {
             AddExpenseSheet(expenseToEdit: nil)
         }
         .sheet(item: $expenseToEdit) { expense in
-            AddExpenseSheet(expenseToEdit: expense)
+            AddExpenseSheet(expenseToEdit: expense, onDelete: canDelete ? { deleteExpense(id: expense.id) } : nil)
         }
         .sheet(isPresented: $showStats) {
             EconomiaStatsScreen(expenses: expenses, categories: categories)
@@ -236,18 +236,7 @@ struct EconomiaScreen: View {
             itemName: expensePendingDelete?.name ?? ""
         ) {
             if let expense = expensePendingDelete {
-                let id = expense.id
-                let expenseName = expense.name
-                modelContext.delete(expense)
-                dataSync.deleteExpense(id: id)
-                if let familyID = familySession.familyID {
-                    dataSync.logActivity(
-                        entityType: "expense", entityName: expenseName, action: "deleted",
-                        actorID: familySession.memberID,
-                        actorName: familySession.memberID.flatMap { modelContext.familyMemberName(id: $0) },
-                        familyID: familyID, modelContext: modelContext
-                    )
-                }
+                deleteExpense(id: expense.id)
             }
             expensePendingDelete = nil
         }
@@ -301,28 +290,42 @@ struct EconomiaScreen: View {
     }
 
     private enum ListSection: Identifiable {
+        case day(Date)
         case expenses([ExpenseRowData])
         case reimbursement(ReimbursementRowData)
 
-        var id: UUID {
+        var id: String {
             switch self {
-            case .expenses(let rows): return rows[0].id
-            case .reimbursement(let row): return row.id
+            case .day(let date): return "day-\(date.timeIntervalSince1970)"
+            case .expenses(let rows): return rows[0].id.uuidString
+            case .reimbursement(let row): return row.id.uuidString
             }
         }
     }
 
-    /// Merges expenses and reimbursements by date (newest first): runs of
-    /// consecutive expenses share one card, each reimbursement gets its own.
+    /// Merges expenses and reimbursements by date (newest first) under a
+    /// header per day: runs of consecutive expenses share one card, each
+    /// reimbursement gets its own.
     private func listSections(expenses: [ExpenseRowData], reimbursements: [ReimbursementRowData]) -> [ListSection] {
+        let calendar = Calendar.current
         var sections: [ListSection] = []
         var run: [ExpenseRowData] = []
+        var currentDay: Date?
+        func startDay(_ date: Date) {
+            let day = calendar.startOfDay(for: date)
+            guard day != currentDay else { return }
+            if !run.isEmpty { sections.append(.expenses(run)); run = [] }
+            sections.append(.day(day))
+            currentDay = day
+        }
         var i = 0, j = 0
         while i < expenses.count || j < reimbursements.count {
             let takeExpense = j >= reimbursements.count || (i < expenses.count && expenses[i].occurredAt >= reimbursements[j].occurredAt)
             if takeExpense {
+                startDay(expenses[i].occurredAt)
                 run.append(expenses[i]); i += 1
             } else {
+                startDay(reimbursements[j].occurredAt)
                 if !run.isEmpty { sections.append(.expenses(run)); run = [] }
                 sections.append(.reimbursement(reimbursements[j])); j += 1
             }
@@ -331,14 +334,33 @@ struct EconomiaScreen: View {
         return sections
     }
 
+    /// "Today", "Yesterday" or "Tuesday, November 13" (with the year if it isn't this one).
+    private func dayTitle(_ day: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return String(localized: "Today") }
+        if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
+        let sameYear = calendar.isDate(day, equalTo: .now, toGranularity: .year)
+        let text = sameYear
+            ? day.formatted(.dateTime.weekday(.wide).day().month(.wide))
+            : day.formatted(.dateTime.weekday(.wide).day().month(.wide).year())
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
     private func transactionList(_ sections: [ListSection]) -> some View {
         VStack(spacing: 12) {
             ForEach(sections) { section in
                 switch section {
+                case .day(let day):
+                    Text(dayTitle(day))
+                        .font(ALITypography.labelLarge)
+                        .foregroundStyle(ALIColors.mutedInk)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 6)
+                        .padding(.leading, 4)
                 case .expenses(let rows):
                     expenseList(rows)
                 case .reimbursement(let row):
-                    ReimbursementCard(from: row.fromName, to: row.toName, amount: row.amount, date: row.occurredAt)
+                    ReimbursementCard(from: row.fromName, to: row.toName, amount: row.amount, date: row.occurredAt, showsDate: false)
                         .contextMenu {
                             if canDelete {
                                 Button(role: .destructive) {
@@ -358,24 +380,37 @@ struct EconomiaScreen: View {
         ALICard {
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    ExpenseRow(
-                        row: row,
-                        canEdit: canEdit,
-                        canDelete: canDelete,
-                        onEdit: {
+                    // Tap opens the editor (with delete at the top); with delete but no edit permission, it asks to delete.
+                    ExpenseRow(row: row, onTap: canEdit || canDelete ? {
+                        if canEdit {
                             Track.event("expense_open", ["is_income": row.isIncome, "categories": row.categoryNames.count])
                             expenseToEdit = liveExpense(id: row.id)
-                        },
-                        onDelete: {
+                        } else {
                             Track.event("expense_delete_tap", ["is_income": row.isIncome])
                             expensePendingDelete = liveExpense(id: row.id)
                         }
-                    )
+                    } : nil)
                     if index < rows.count - 1 {
                         Divider().overlay(ALIColors.outline)
                     }
                 }
             }
+        }
+    }
+
+    /// Deletes an expense (from the editor's trash button or the confirmation) and logs it.
+    private func deleteExpense(id: UUID) {
+        guard let expense = liveExpense(id: id) else { return }
+        let expenseName = expense.name
+        modelContext.delete(expense)
+        dataSync.deleteExpense(id: id)
+        if let familyID = familySession.familyID {
+            dataSync.logActivity(
+                entityType: "expense", entityName: expenseName, action: "deleted",
+                actorID: familySession.memberID,
+                actorName: familySession.memberID.flatMap { modelContext.familyMemberName(id: $0) },
+                familyID: familyID, modelContext: modelContext
+            )
         }
     }
 
@@ -568,20 +603,6 @@ struct EconomiaScreen: View {
         .foregroundStyle(ALIColors.ink)
     }
 
-    private func summaryChip(_ title: LocalizedStringKey, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(ALITypography.labelLarge)
-                .foregroundStyle(selected ? ALIColors.onAccent : ALIColors.ink)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(selected ? ALIColors.economiaAccent : ALIColors.surface)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(selected ? Color.clear : ALIColors.outline, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-    }
-
     private var balancesCard: some View {
         // Alone in the family there's no balance, and the admin can hide it
         // for everyone: just the totals.
@@ -589,16 +610,18 @@ struct EconomiaScreen: View {
         let totals = !shared || summaryMode == .totals
         return ALICard {
             VStack(alignment: .leading, spacing: 10) {
-                // Header: title + switch between totals and balance.
-                HStack(spacing: 6) {
-                    Text(totals ? LocalizedStringKey("Expenses") : LocalizedStringKey("Balance between you"))
+                // Header: tabs between totals and balance (same control as Expense/Income
+                // in "New expense"), or just the title when there's no balance.
+                if shared {
+                    Picker("", selection: Binding(get: { summaryMode }, set: { setSummaryMode($0) })) {
+                        Text("Totals").tag(SummaryMode.totals)
+                        Text("Balance").tag(SummaryMode.balance)
+                    }
+                    .pickerStyle(.segmented)
+                } else {
+                    Text("Expenses")
                         .font(ALITypography.labelLarge)
                         .foregroundStyle(ALIColors.mutedInk)
-                    Spacer()
-                    if shared {
-                        summaryChip("Totals", selected: totals) { setSummaryMode(.totals) }
-                        summaryChip("Balance", selected: !totals) { setSummaryMode(.balance) }
-                    }
                 }
 
                 if totals {
@@ -680,6 +703,8 @@ struct ReimbursementCard: View {
     let date: Date
     /// The group's, or the one of the archive it belongs to.
     var currency: String = FamilyCurrency.current
+    /// Off in the Finances list, where the day is the section header.
+    var showsDate: Bool = true
 
     var body: some View {
         HStack(spacing: 12) {
@@ -694,7 +719,7 @@ struct ReimbursementCard: View {
                     .font(ALITypography.bodyLarge.weight(.semibold))
                     .foregroundStyle(ALIColors.ink)
                     .lineLimit(2)
-                Text("Reimbursement · \(date.formatted(date: .abbreviated, time: .omitted))")
+                Text(showsDate ? LocalizedStringKey("Reimbursement · \(date.formatted(date: .abbreviated, time: .omitted))") : LocalizedStringKey("Reimbursement"))
                     .font(ALITypography.labelLarge)
                     .foregroundStyle(ALIColors.mutedInk)
                     .lineLimit(1)
@@ -716,6 +741,7 @@ struct ReimbursementCard: View {
         )
         .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
+
 }
 
 /// Confirmation before registering a reimbursement, in the app's style
@@ -895,12 +921,22 @@ private struct BalancePromptSheet: View {
 /// and the amount (green if it's income), with actions to edit or delete it.
 private struct ExpenseRow: View {
     let row: ExpenseRowData
-    var canEdit: Bool = true
-    var canDelete: Bool = true
-    let onEdit: () -> Void
-    let onDelete: () -> Void
+    /// Opens the editor; nil = no permission (the row isn't tappable).
+    let onTap: (() -> Void)?
 
+    // Without permission it's just the row (a disabled Button would dim the text).
+    @ViewBuilder
     var body: some View {
+        if let onTap {
+            Button(action: onTap) { content }
+                .buttonStyle(.plain)
+        } else {
+            content
+        }
+    }
+
+    // The day is the section header, so the row only says who.
+    private var content: some View {
         HStack(spacing: 12) {
             ALIIconView(icon: row.emoji, size: 20)
                 .frame(width: 24)
@@ -915,11 +951,10 @@ private struct ExpenseRow: View {
                         .foregroundStyle(ALIColors.mutedInk)
                         .lineLimit(2)
                 }
-                Text("\(row.personName) · \(row.occurredAt.formatted(date: .abbreviated, time: .omitted))")
+                Text(row.personName)
                     .font(ALITypography.labelLarge)
                     .foregroundStyle(ALIColors.mutedInk)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
             }
             .fixedSize(horizontal: false, vertical: true)
             .layoutPriority(1)
@@ -928,24 +963,9 @@ private struct ExpenseRow: View {
                 .font(ALITypography.bodyLarge)
                 .fixedSize()
                 .foregroundStyle(row.isIncome ? ALIColors.success : ALIColors.ink)
-            if canEdit {
-                Button(action: onEdit) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(ALIColors.mutedInk.opacity(0.6))
-                }
-                .buttonStyle(.plain)
-            }
-            if canDelete {
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(ALIColors.mutedInk.opacity(0.6))
-                }
-                .buttonStyle(.plain)
-            }
         }
         .padding(.vertical, 10)
+        .contentShape(Rectangle())
     }
 }
 
