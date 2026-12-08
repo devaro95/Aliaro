@@ -23,6 +23,8 @@ struct ShoppingListScreen: View {
     @State private var showAddScreen = false
     @State private var confirmClearChecked = false
     @State private var entryPendingDelete: ShoppingListEntry?
+    @State private var editingEntry: ShoppingListEntry?
+    @State private var editEntryText = ""
 
     @State private var showNewListSheet = false
     @State private var renamingList: ShoppingList?
@@ -132,6 +134,14 @@ struct ShoppingListScreen: View {
             itemName: entryPendingDelete?.name ?? ""
         ) {
             if let entry = entryPendingDelete { delete(entry) }
+        }
+        .alert(
+            "Edit item",
+            isPresented: Binding(get: { editingEntry != nil }, set: { if !$0 { editingEntry = nil } })
+        ) {
+            TextField("Name", text: $editEntryText)
+            Button("Cancel", role: .cancel) { editingEntry = nil }
+            Button("Save") { saveEntryEdit() }
         }
         .sheet(isPresented: $showNewListSheet) {
             NewListSheet { name, isPrivate in createList(name: name, isPrivate: isPrivate) }
@@ -270,6 +280,10 @@ struct ShoppingListScreen: View {
                             toggle(entry)
                         } onSetQuantity: { value in
                             setQuantity(entry, value)
+                        } onEdit: {
+                            Track.event("shopping_item_edit_tap", ["where": "list_menu"])
+                            editEntryText = entry.name
+                            editingEntry = entry
                         } onDelete: {
                             entryPendingDelete = entry
                         }
@@ -303,6 +317,22 @@ struct ShoppingListScreen: View {
         entry.quantity = value
         Track.event("shopping_item_quantity", ["has_quantity": value != nil, "where": "list_inline"])
         if let familyID = familySession.familyID { dataSync.pushShoppingListEntry(entry, familyID: familyID) }
+    }
+
+    /// "Edit item" from the row menu: renames the entry and its list product
+    /// (the same product edited from the add screen), so both stay in step.
+    private func saveEntryEdit() {
+        defer { editingEntry = nil }
+        guard let entry = editingEntry else { return }
+        let name = editEntryText.trimmed
+        guard !name.isEmpty, name != entry.name else { return }
+        Track.event("grocery_item_renamed", ["item_name": name, "where": "list_menu"])
+        entry.name = name
+        let item = catalog.first(where: { $0.id == entry.itemID })
+        item?.name = name
+        guard let familyID = familySession.familyID else { return }
+        dataSync.pushShoppingListEntry(entry, familyID: familyID)
+        if let item { dataSync.pushGroceryItem(item, familyID: familyID) }
     }
 
     private func delete(_ entry: ShoppingListEntry) {
@@ -384,7 +414,7 @@ struct ShoppingListScreen: View {
 
 /// Row for an item within the active list: pastel checkbox + name, with
 /// "×n" below (1 when it has no quantity). Tap marks it done. The menu
-/// edits the quantity right in the row (− n + ✓) or removes it from the
+/// edits the item (name), edits the quantity right in the row (− n + ✓) or removes it from the
 /// list (only the entry, not the list's product).
 private struct ShoppingListRow: View {
     let entry: ShoppingListEntry
@@ -394,6 +424,7 @@ private struct ShoppingListRow: View {
     let onToggle: () -> Void
     /// New quantity (nil = 1).
     let onSetQuantity: (String?) -> Void
+    let onEdit: () -> Void
     let onDelete: () -> Void
 
     @State private var editing = false
@@ -452,6 +483,9 @@ private struct ShoppingListRow: View {
             } else if canEdit || canDelete {
                 Menu {
                     if canEdit {
+                        Button(action: onEdit) {
+                            Label("Edit item", systemImage: "pencil")
+                        }
                         Button {
                             draft = Int(entry.quantity?.trimmed ?? "") ?? 1
                             editing = true

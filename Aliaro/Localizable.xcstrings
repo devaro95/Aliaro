@@ -5423,6 +5423,22 @@
         }
       }
     },
+    "Edit item" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit item"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar artículo"
+          }
+        }
+      }
+    },
     "Edit quantity" : {
       "localizations" : {
         "en" : {
