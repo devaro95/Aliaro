@@ -184,6 +184,16 @@
         }
       }
     },
+    "Start with everything unlocked for your whole family." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza con todo desbloqueado para toda tu familia."
+          }
+        }
+      }
+    },
     "Where to change it" : {
       "localizations" : {
         "en" : {
@@ -686,6 +696,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usar foto"
+          }
+        }
+      }
+    },
+    "Your group %@ is ready" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu grupo %@ está listo"
           }
         }
       }

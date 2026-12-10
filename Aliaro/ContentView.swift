@@ -58,6 +58,11 @@ struct ContentView: View {
             }
         }
         .background(ALIColors.background)
+        // Shown once, right after the creator finishes `FamilySetupView`
+        // (see `FamilyService.showsOnboardingPaywall`).
+        .sheet(isPresented: $familyService.showsOnboardingPaywall) {
+            PaywallView()
+        }
         #if DEBUG
         .debugMenuOnShake()
         #endif
