@@ -5,20 +5,21 @@ import UIKit
 enum ALIPalette {
     // Warm, almost cream background — never pure white, so it feels homey.
     static let creamBackground = Color(hex: 0xFFF9F3)
-    static let plumBackground = Color(hex: 0x211E2A)
+    // Warm charcoal (not plum): neutral dark so the coral stands out.
+    static let plumBackground = Color(hex: 0x1C1A19)
 
     static let surfaceLight = Color(hex: 0xFFFFFF)
-    static let surfaceDark = Color(hex: 0x2A2635)
+    static let surfaceDark = Color(hex: 0x262322)
     static let surfaceVariantLight = Color(hex: 0xF6EEFB)
-    static let surfaceVariantDark = Color(hex: 0x342F42)
+    static let surfaceVariantDark = Color(hex: 0x312D2B)
 
     static let inkLight = Color(hex: 0x2E2A38)
-    static let inkDark = Color(hex: 0xF6F1FA)
+    static let inkDark = Color(hex: 0xF5EFEA)
     static let mutedInkLight = Color(hex: 0x7C7488)
-    static let mutedInkDark = Color(hex: 0xB6AFC4)
+    static let mutedInkDark = Color(hex: 0xB3AAA3)
 
     static let outlineLight = Color(hex: 0xEDE3F5)
-    static let outlineDark = Color(hex: 0x3D3850)
+    static let outlineDark = Color(hex: 0x3D3836)
 
     // Pastel accents — the app's "fun" identity.
     static let coral = Color(hex: 0xFFAF9E)     // primary action / shopping list
