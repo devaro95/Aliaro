@@ -29,6 +29,12 @@ final class FamilyService: ObservableObject {
     /// simply keeps the defaults, editable later from People → App features.
     @Published private(set) var needsInitialSetup = false
 
+    /// True right after the creator finishes (or skips) `FamilySetupView`,
+    /// when the group has no Premium yet: `ContentView` then shows the
+    /// paywall once, on top of Home. In-memory on purpose — it's offered
+    /// only at that moment, never again on later launches.
+    @Published var showsOnboardingPaywall = false
+
     /// Minimum time the "creating your group" screen stays up, regardless
     /// of how fast the setup above actually finishes.
     private static let minimumCreatingDuration: Duration = .seconds(5)
@@ -154,6 +160,7 @@ final class FamilyService: ObservableObject {
         try await updateFamilySettings(disabledTabs: disabledTabs, startTab: session.startTab, favoriteTabs: favoriteTabs, currency: currency)
         // The currency was chosen here: no need to ask again in Finances.
         session.dismissCurrencyNotice()
+        offerPremiumAfterSetup()
         needsInitialSetup = false
     }
 
@@ -161,7 +168,16 @@ final class FamilyService: ObservableObject {
     /// first 3 as favorites).
     func skipInitialSetup() {
         Track.event("family_initial_setup_skipped")
+        offerPremiumAfterSetup()
         needsInitialSetup = false
+    }
+
+    /// Queues the one-time paywall shown when landing on Home right after
+    /// creating a group, unless the group already has Premium.
+    private func offerPremiumAfterSetup() {
+        guard !session.isFamilyPremium, !PremiumManager.shared.subscriptions.isSubscribed else { return }
+        Track.setPaywallTrigger("onboarding")
+        showsOnboardingPaywall = true
     }
 
     private struct JoinFamilyResponse: Decodable {
