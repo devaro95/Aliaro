@@ -15,7 +15,13 @@ struct AddExpenseSheet: View {
     @Query(sort: \FamilyMember.createdAt) private var members: [FamilyMember]
     @Query(sort: \ExpenseCategory.createdAt) private var categories: [ExpenseCategory]
 
+    @Query private var recurringExpenses: [RecurringExpense]
+
     let expenseToEdit: Expense?
+    /// Edits a recurring expense (subscription) instead of a single expense.
+    var recurringToEdit: RecurringExpense? = nil
+    /// Opens a new expense with "Repeat automatically" on (from Recurring expenses → +).
+    var startsRepeating = false
     /// Deletes the expense being edited (trash button at the top); nil = no permission.
     var onDelete: (() -> Void)? = nil
 
@@ -27,8 +33,21 @@ struct AddExpenseSheet: View {
     @State private var showAddCategorySheet = false
     @State private var showPaywall = false
     @State private var showDeleteConfirm = false
+    /// Recurring expense: added on its own every `repeatEvery` `repeatUnit`, from `chargeDate`.
+    @State private var repeats = false
+    @State private var repeatEvery = 1
+    @State private var repeatUnit: FamilyEventRepeatUnit = .month
+    @State private var chargeDate = Date.now
+    @State private var isPaused = false
 
-    private var isEditing: Bool { expenseToEdit != nil }
+    private var isEditing: Bool { expenseToEdit != nil || recurringToEdit != nil }
+    private var isEditingRecurring: Bool { recurringToEdit != nil }
+
+    /// Free groups get `RecurringExpense.freeLimit` recurring expenses; more need
+    /// a subscription if `recurringExpenses` is currently premium.
+    private var isNewRecurringLocked: Bool {
+        recurringExpenses.count >= RecurringExpense.freeLimit && premium.isLocked(.recurringExpenses)
+    }
 
     private var amount: Double? {
         Double(amountText.replacingOccurrences(of: ",", with: "."))
@@ -53,11 +72,13 @@ struct AddExpenseSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    Picker("", selection: $isIncome) {
-                        Text("Expense").tag(false)
-                        Text("Income").tag(true)
+                    if !isEditingRecurring {
+                        Picker("", selection: $isIncome) {
+                            Text("Expense").tag(false)
+                            Text("Income").tag(true)
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
 
                     ALITextField(placeholder: "Name (e.g. Supermarket)", text: $name)
 
@@ -80,6 +101,10 @@ struct AddExpenseSheet: View {
                     )
 
                     personCard
+                    // Only expenses repeat (subscriptions); an existing single expense stays single.
+                    if !isIncome && expenseToEdit == nil {
+                        repeatCard
+                    }
                     categoryCard
 
                     ALIPrimaryButton(text: "Save", enabled: canSave, accent: ALIColors.economiaAccent) {
@@ -89,7 +114,7 @@ struct AddExpenseSheet: View {
                 .padding(20)
             }
             .background(ALIColors.background)
-            .navigationTitle(isEditing ? (isIncome ? "Edit income" : "Edit expense") : (isIncome ? "New income" : "New expense"))
+            .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.large)
             .presentationDragIndicator(.visible)
             .toolbar {
@@ -107,11 +132,24 @@ struct AddExpenseSheet: View {
                     }
                 }
             }
-            .aliDeleteConfirmDialog(isPresented: $showDeleteConfirm, itemName: expenseToEdit?.name ?? "") {
+            .aliDeleteConfirmDialog(isPresented: $showDeleteConfirm, itemName: expenseToEdit?.name ?? recurringToEdit?.name ?? "") {
                 onDelete?()
                 dismiss()
             }
             .onAppear {
+                if let recurring = recurringToEdit {
+                    name = recurring.name
+                    amountText = recurring.amount.truncatingRemainder(dividingBy: 1) == 0
+                        ? String(Int(recurring.amount))
+                        : String(format: "%.2f", recurring.amount)
+                    personID = recurring.personID
+                    categoryIDs = Set(recurring.categoryIDs)
+                    repeats = true
+                    repeatEvery = recurring.intervalCount
+                    repeatUnit = recurring.unit
+                    chargeDate = recurring.nextDate
+                    isPaused = recurring.isPaused
+                }
                 if let expense = expenseToEdit {
                     name = expense.name
                     amountText = expense.amount.truncatingRemainder(dividingBy: 1) == 0
@@ -123,6 +161,13 @@ struct AddExpenseSheet: View {
                 }
                 if personID == nil {
                     personID = familySession.memberID ?? members.first?.id
+                }
+                if startsRepeating && !isEditing {
+                    if isNewRecurringLocked {
+                        showPaywall = Track.paywall("recurring_expense")
+                    } else {
+                        repeats = true
+                    }
                 }
             }
             .sheet(isPresented: $showAddCategorySheet) {
@@ -177,6 +222,94 @@ struct AddExpenseSheet: View {
                 )
         }
         .buttonStyle(.plain)
+    }
+
+    private var navigationTitle: LocalizedStringKey {
+        if isEditingRecurring { return "Edit recurring expense" }
+        if isEditing { return isIncome ? "Edit income" : "Edit expense" }
+        return isIncome ? "New income" : "New expense"
+    }
+
+    /// Subscriptions (Netflix, the gym…): the server adds the expense on
+    /// its own on each charge day and notifies the group.
+    private var repeatCard: some View {
+        ALICard {
+            VStack(alignment: .leading, spacing: 14) {
+                if isEditingRecurring {
+                    Text("Repeat")
+                        .font(ALITypography.labelLarge)
+                        .foregroundStyle(ALIColors.mutedInk)
+                } else {
+                    Toggle(isOn: Binding(get: { repeats }, set: { value in
+                        if value && isNewRecurringLocked {
+                            showPaywall = Track.paywall("recurring_expense")
+                            return
+                        }
+                        Track.event("expense_repeat_toggle", ["on": value])
+                        withAnimation { repeats = value }
+                    })) {
+                        HStack(spacing: 8) {
+                            Text("Repeat automatically")
+                                .font(ALITypography.bodyLarge)
+                                .foregroundStyle(ALIColors.ink)
+                            if isNewRecurringLocked {
+                                Image(systemName: "lock.fill")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(ALIColors.mutedInk)
+                            }
+                        }
+                    }
+                    .tint(ALIColors.economiaAccent)
+                }
+
+                if repeats {
+                    HStack(spacing: 10) {
+                        Text("Every")
+                            .font(ALITypography.bodyMedium)
+                            .foregroundStyle(ALIColors.ink)
+                        Stepper(value: $repeatEvery, in: 1...99) {
+                            Text("\(repeatEvery)")
+                                .font(ALITypography.bodyLarge)
+                                .foregroundStyle(ALIColors.ink)
+                                .monospacedDigit()
+                        }
+                        .fixedSize()
+                        Picker("", selection: $repeatUnit) {
+                            ForEach(FamilyEventRepeatUnit.allCases) { unit in
+                                Text(unit.pickerLabel).tag(unit)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(ALIColors.ink)
+                        .labelsHidden()
+                        Spacer(minLength: 0)
+                    }
+
+                    HStack {
+                        Text(isEditingRecurring ? "Next charge" : "First charge")
+                            .font(ALITypography.bodyMedium)
+                            .foregroundStyle(ALIColors.ink)
+                        Spacer()
+                        DatePicker("", selection: $chargeDate, in: Calendar.current.startOfDay(for: .now)..., displayedComponents: [.date])
+                            .datePickerStyle(.compact)
+                            .labelsHidden()
+                    }
+
+                    if isEditingRecurring {
+                        Toggle(isOn: $isPaused) {
+                            Text("Paused")
+                                .font(ALITypography.bodyMedium)
+                                .foregroundStyle(ALIColors.ink)
+                        }
+                        .tint(ALIColors.economiaAccent)
+                    }
+
+                    Text("\(repeatUnit.everyLabel(repeatEvery)). It's added to Finances on its own and everyone gets a notification.")
+                        .font(ALITypography.labelLarge)
+                        .foregroundStyle(ALIColors.mutedInk)
+                }
+            }
+        }
     }
 
     /// Multi-select: any number of categories can apply to the same
@@ -286,6 +419,10 @@ struct AddExpenseSheet: View {
         // Keeps the categories in the order they're shown, rather than
         // Set's arbitrary order.
         let orderedCategoryIDs = categories.map(\.id).filter { categoryIDs.contains($0) }
+        if repeats && !isIncome {
+            saveRecurring(name: trimmedName, amount: amount, personID: personID, personName: personName, categoryIDs: orderedCategoryIDs)
+            return
+        }
         let wasEditing = expenseToEdit != nil
         let selected = categories.filter { categoryIDs.contains($0.id) }
         Track.event(wasEditing ? "expense_edited" : "expense_new", [
@@ -328,6 +465,68 @@ struct AddExpenseSheet: View {
                 modelContext: modelContext
             )
         }
+        dismiss()
+    }
+
+    /// Creates or updates a recurring expense. If a new one starts today,
+    /// today's expense is added right away (the server's daily run would
+    /// only add it later) and the template starts from the next charge.
+    private func saveRecurring(name: String, amount: Double, personID: UUID, personName: String, categoryIDs: [UUID]) {
+        guard let familyID = familySession.familyID else { return }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let day = max(calendar.startOfDay(for: chargeDate), today)
+        let anchor = calendar.component(.day, from: day)
+        let actorName = familySession.memberID.flatMap { modelContext.familyMemberName(id: $0) }
+
+        let recurring: RecurringExpense
+        if let existing = recurringToEdit {
+            let scheduleChanged = existing.nextDate != day || existing.intervalCount != repeatEvery || existing.unit != repeatUnit
+            existing.name = name
+            existing.amount = amount
+            existing.personID = personID
+            existing.personName = personName
+            existing.categoryIDs = categoryIDs
+            existing.intervalCount = repeatEvery
+            existing.intervalUnit = repeatUnit.rawValue
+            existing.isPaused = isPaused
+            if scheduleChanged {
+                existing.nextDate = day
+                existing.anchorDay = anchor
+            }
+            recurring = existing
+        } else {
+            var next = day
+            if day == today {
+                let expense = Expense(name: name, amount: amount, personID: personID, personName: personName, categoryIDs: categoryIDs)
+                modelContext.insert(expense)
+                dataSync.pushExpense(expense, familyID: familyID)
+                next = RecurringExpense.advance(day, count: repeatEvery, unit: repeatUnit, anchorDay: anchor)
+            }
+            recurring = RecurringExpense(
+                name: name, amount: amount, personID: personID, personName: personName,
+                categoryIDs: categoryIDs, intervalCount: repeatEvery, intervalUnit: repeatUnit.rawValue,
+                nextDate: next, anchorDay: anchor
+            )
+            modelContext.insert(recurring)
+        }
+        Track.event(isEditingRecurring ? "recurring_expense_edited" : "recurring_expense_new", [
+            "unit": repeatUnit.rawValue,
+            "every": repeatEvery,
+            "starts_today": day == today,
+            "paused": isPaused,
+            "recurring_count": recurringExpenses.count
+        ])
+        dataSync.pushRecurringExpense(recurring, familyID: familyID, createdBy: familySession.memberID, createdByName: actorName)
+        dataSync.logActivity(
+            entityType: "expense",
+            entityName: name,
+            action: isEditingRecurring ? "updated" : "created",
+            actorID: familySession.memberID,
+            actorName: actorName,
+            familyID: familyID,
+            modelContext: modelContext
+        )
         dismiss()
     }
 }

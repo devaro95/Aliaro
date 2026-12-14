@@ -298,6 +298,26 @@ struct RemoteExpenseSettlement: FamilySynced {
     var created_at: Date
 }
 
+struct RemoteRecurringExpense: FamilySynced {
+    static let tableName = "recurring_expenses"
+    var id: UUID
+    var family_id: UUID
+    var name: String
+    var amount: Double
+    var person_id: UUID
+    var person_name: String
+    var category_ids: [UUID]
+    var interval_count: Int
+    var interval_unit: String
+    /// Postgres `date` ("yyyy-MM-dd"): a calendar day, kept as text so no time zone shifts it.
+    var next_date: String
+    var anchor_day: Int
+    var is_paused: Bool
+    var created_by: UUID?
+    var created_by_name: String?
+    var created_at: Date
+}
+
 struct RemoteActivityLogEntry: FamilySynced {
     static let tableName = "activity_log_entries"
     var id: UUID
@@ -418,6 +438,7 @@ final class AppDataSyncCoordinator: ObservableObject {
     private let categories = RemoteSync<RemoteCategory>()
     private let expenses = RemoteSync<RemoteExpense>()
     private let expenseSettlements = RemoteSync<RemoteExpenseSettlement>()
+    private let recurringExpenses = RemoteSync<RemoteRecurringExpense>()
     private let activityLogEntries = RemoteSync<RemoteActivityLogEntry>()
     private let expenseArchives = RemoteSync<RemoteExpenseArchive>()
     private let wifiNetworks = RemoteSync<RemoteWifiNetwork>()
@@ -464,6 +485,7 @@ final class AppDataSyncCoordinator: ObservableObject {
         await startCategories(familyID: familyID, modelContext: modelContext)
         await startExpenses(familyID: familyID, modelContext: modelContext)
         await startExpenseSettlements(familyID: familyID, modelContext: modelContext)
+        await startRecurringExpenses(familyID: familyID, modelContext: modelContext)
         await startActivityLogEntries(familyID: familyID, modelContext: modelContext)
         await startExpenseArchives(familyID: familyID, modelContext: modelContext)
         await startWifiNetworks(familyID: familyID, modelContext: modelContext)
@@ -1801,6 +1823,73 @@ final class AppDataSyncCoordinator: ObservableObject {
 
     func deleteExpenseSettlement(id: UUID) {
         Task { try? await expenseSettlements.remove(id: id) }
+    }
+
+    // MARK: RecurringExpenses (subscriptions; the server generates the expenses)
+
+    private func startRecurringExpenses(familyID: UUID, modelContext: ModelContext) async {
+        do {
+            let remote = try await recurringExpenses.fetchAll(familyID: familyID)
+            for r in remote { applyRecurringExpense(r, modelContext: modelContext) }
+            pruneLocal(RecurringExpense.self, id: \.id, keeping: remote.map(\.id), modelContext: modelContext)
+        } catch {
+            lastError = error.localizedDescription
+        }
+        await recurringExpenses.start(
+            familyID: familyID,
+            onUpsert: { [weak self] r in self?.applyRecurringExpense(r, modelContext: modelContext) },
+            onDelete: { id in
+                let descriptor = FetchDescriptor<RecurringExpense>(predicate: #Predicate { $0.id == id })
+                if let existing = try? modelContext.fetch(descriptor).first {
+                    modelContext.delete(existing)
+                    try? modelContext.save()
+                }
+            }
+        )
+    }
+
+    private func applyRecurringExpense(_ remote: RemoteRecurringExpense, modelContext: ModelContext) {
+        let nextDate = RecurringExpense.dayFormatter.date(from: remote.next_date) ?? .now
+        let descriptor = FetchDescriptor<RecurringExpense>(predicate: #Predicate { $0.id == remote.id })
+        if let existing = try? modelContext.fetch(descriptor).first {
+            existing.name = remote.name
+            existing.amount = remote.amount
+            existing.personID = remote.person_id
+            existing.personName = remote.person_name
+            existing.categoryIDs = remote.category_ids
+            existing.intervalCount = remote.interval_count
+            existing.intervalUnit = remote.interval_unit
+            existing.nextDate = nextDate
+            existing.anchorDay = remote.anchor_day
+            existing.isPaused = remote.is_paused
+        } else {
+            modelContext.insert(RecurringExpense(
+                id: remote.id, name: remote.name, amount: remote.amount,
+                personID: remote.person_id, personName: remote.person_name,
+                categoryIDs: remote.category_ids,
+                intervalCount: remote.interval_count, intervalUnit: remote.interval_unit,
+                nextDate: nextDate, anchorDay: remote.anchor_day,
+                isPaused: remote.is_paused, createdAt: remote.created_at
+            ))
+        }
+    }
+
+    func pushRecurringExpense(_ recurring: RecurringExpense, familyID: UUID, createdBy: UUID?, createdByName: String?) {
+        let record = RemoteRecurringExpense(
+            id: recurring.id, family_id: familyID, name: recurring.name, amount: recurring.amount,
+            person_id: recurring.personID, person_name: recurring.personName,
+            category_ids: recurring.categoryIDs,
+            interval_count: recurring.intervalCount, interval_unit: recurring.intervalUnit,
+            next_date: RecurringExpense.dayFormatter.string(from: recurring.nextDate),
+            anchor_day: recurring.anchorDay, is_paused: recurring.isPaused,
+            created_by: createdBy, created_by_name: createdByName,
+            created_at: recurring.createdAt
+        )
+        Task { try? await recurringExpenses.push(record) }
+    }
+
+    func deleteRecurringExpense(id: UUID) {
+        Task { try? await recurringExpenses.remove(id: id) }
     }
 
     // MARK: ExpenseArchives (archived finances)

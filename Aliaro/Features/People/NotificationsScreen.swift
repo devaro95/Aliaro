@@ -17,6 +17,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
     case noteCreated = "note_created"
     case taskCreated = "task_created"
     case reminderAssigned = "reminder_assigned"
+    case recurringExpense = "recurring_expense"
     case memberJoined = "member_joined"
     case memberLeft = "member_left"
 
@@ -41,7 +42,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
     var section: Section {
         switch self {
         case .reminders, .eventUpcoming, .taskDue: return .scheduled
-        case .eventCreated, .noteCreated, .taskCreated, .reminderAssigned: return .activity
+        case .eventCreated, .noteCreated, .taskCreated, .reminderAssigned, .recurringExpense: return .activity
         case .memberJoined, .memberLeft: return .group
         }
     }
@@ -55,6 +56,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .noteCreated: return "New board notes"
         case .taskCreated: return "New household tasks"
         case .reminderAssigned: return "Reminders added for you"
+        case .recurringExpense: return "Recurring expenses"
         case .memberJoined: return "Someone joins the group"
         case .memberLeft: return "Someone leaves the group"
         }
@@ -69,6 +71,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .noteCreated: return "When someone leaves a note for you"
         case .taskCreated: return "When someone adds a new task"
         case .reminderAssigned: return "When someone adds a reminder for you"
+        case .recurringExpense: return "When a subscription is added to Finances"
         case .memberJoined: return "When a new member joins"
         case .memberLeft: return "When a member leaves or is removed"
         }
@@ -83,6 +86,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .noteCreated: return "note.text"
         case .taskCreated: return "plus.circle"
         case .reminderAssigned: return "bell.badge"
+        case .recurringExpense: return "arrow.triangle.2.circlepath"
         case .memberJoined: return "person.badge.plus"
         case .memberLeft: return "person.badge.minus"
         }
