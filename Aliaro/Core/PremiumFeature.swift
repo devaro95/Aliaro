@@ -21,6 +21,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
     case extraMembers = "extra_members"
     case extraCategories = "extra_categories"
     case financeArchive = "finance_archive"
+    case recurringExpenses = "recurring_expenses"
 
     var id: String { rawValue }
 
@@ -39,6 +40,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .extraMembers: return "Bigger family group"
         case .extraCategories: return "Custom finance categories"
         case .financeArchive: return "Archive finances and export to PDF"
+        case .recurringExpenses: return "Unlimited recurring expenses"
         case .board: return "Family board"
         case .places: return "Family places"
         case .worldMap: return "World map"
@@ -60,6 +62,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .extraMembers: return "Add more people to your family group."
         case .extraCategories: return "Organise your expenses your way."
         case .financeArchive: return "Close periods and keep your accounts as a PDF."
+        case .recurringExpenses: return "Add all your subscriptions and they're logged on their own."
         case .board: return "Pin messages on your family's Home screen."
         case .places: return "Save your family's favourite spots on a map and get there in a tap."
         case .worldMap: return "Mark the countries each of you has visited on a globe."
@@ -74,7 +77,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .unlimitedReminders: return ALIColors.remindersAccent
         case .menuPlanning: return ALIColors.weeklyMenuAccent
         case .houseTasksCalendar, .houseTasksStats, .unlimitedHouseTasks: return ALIColors.houseTasksAccent
-        case .economiaStats, .extraCategories, .financeArchive: return ALIColors.economiaAccent
+        case .economiaStats, .extraCategories, .financeArchive, .recurringExpenses: return ALIColors.economiaAccent
         case .extraMembers: return ALIColors.peopleAccent
         case .board: return ALIColors.boardAccent
         case .places: return ALIColors.placesAccent
@@ -96,6 +99,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .extraMembers: return "person.2.fill"
         case .extraCategories: return "tag.fill"
         case .financeArchive: return "archivebox.fill"
+        case .recurringExpenses: return "arrow.triangle.2.circlepath"
         case .board: return "pin.fill"
         case .places: return "map.fill"
         case .worldMap: return "globe.europe.africa.fill"

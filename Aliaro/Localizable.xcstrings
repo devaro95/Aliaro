@@ -14782,6 +14782,198 @@
           }
         }
       }
+    },
+    "Edit recurring expense" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar gasto recurrente"
+          }
+        }
+      }
+    },
+    "Repeat automatically" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir automáticamente"
+          }
+        }
+      }
+    },
+    "Next charge" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo cobro"
+          }
+        }
+      }
+    },
+    "First charge" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primer cobro"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pausa"
+          }
+        }
+      }
+    },
+    "%@. It's added to Finances on its own and everyone gets a notification." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Se añade solo a Finanzas y os llega un aviso a todos."
+          }
+        }
+      }
+    },
+    "Recurring expenses" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos recurrentes"
+          }
+        }
+      }
+    },
+    "No recurring expenses" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin gastos recurrentes"
+          }
+        }
+      }
+    },
+    "Add subscriptions like Netflix or the gym and they're logged on their own." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade suscripciones como Netflix o el gimnasio y se apuntarán solas."
+          }
+        }
+      }
+    },
+    "About %@ a month" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos %@ al mes"
+          }
+        }
+      }
+    },
+    "They're added to Finances on their own on each charge day." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se añaden solos a Finanzas cada día de cobro."
+          }
+        }
+      }
+    },
+    "Paused · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pausa · %@"
+          }
+        }
+      }
+    },
+    "Next: %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next: %1$@ · %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Next: %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next: %1$@, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "All paused" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos en pausa"
+          }
+        }
+      }
+    },
+    "Unlimited recurring expenses" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos recurrentes ilimitados"
+          }
+        }
+      }
+    },
+    "Add all your subscriptions and they're logged on their own." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade todas vuestras suscripciones y se apuntan solas."
+          }
+        }
+      }
+    },
+    "When a subscription is added to Finances" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando se añade una suscripción a Finanzas"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

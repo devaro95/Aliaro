@@ -35,8 +35,10 @@ struct EconomiaScreen: View {
         return (try? modelContext.fetch(descriptor)) ?? []
     }
     @EnvironmentObject private var familyService: FamilyService
+    @Query(sort: \RecurringExpense.nextDate) private var recurringExpenses: [RecurringExpense]
 
     @State private var showAddSheet = false
+    @State private var showRecurring = false
     /// One-time question to the admin: keep or hide the balance for everyone.
     @State private var showBalancePrompt = false
     @State private var balancePromptHandled = false
@@ -136,6 +138,10 @@ struct EconomiaScreen: View {
                     balancesCard
                 }
 
+                if !recurringExpenses.isEmpty {
+                    recurringCard
+                }
+
                 if !expenses.isEmpty || !reimbursements.isEmpty {
                     searchAndFilterBar
                 }
@@ -171,6 +177,9 @@ struct EconomiaScreen: View {
         }
         .sheet(isPresented: $showArchives) {
             ExpenseArchivesSheet()
+        }
+        .sheet(isPresented: $showRecurring) {
+            RecurringExpensesSheet()
         }
         .sheet(isPresented: $showWhatsNew, onDismiss: askAboutBalanceIfNeeded) {
             ALIWhatsNewSheet(
@@ -585,6 +594,44 @@ struct EconomiaScreen: View {
         }
         .font(ALITypography.bodyMedium)
         .foregroundStyle(ALIColors.ink)
+    }
+
+    /// Entry to the recurring expenses (subscriptions), only once there's one:
+    /// they're created from "New expense" → "Repeat automatically".
+    private var recurringCard: some View {
+        let active = recurringExpenses.filter { !$0.isPaused }
+        let next = active.first
+        return Button {
+            Track.event("finances_recurring_tap", ["count": recurringExpenses.count])
+            showRecurring = true
+        } label: {
+            ALICard {
+                HStack(spacing: 12) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(ALIColors.economiaAccent)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Recurring expenses")
+                            .font(ALITypography.bodyLarge)
+                            .foregroundStyle(ALIColors.ink)
+                        Text(next.map { String(localized: "Next: \($0.name), \($0.nextDate.formatted(.dateTime.day().month(.abbreviated)))") }
+                             ?? String(localized: "All paused"))
+                            .font(ALITypography.labelLarge)
+                            .foregroundStyle(ALIColors.mutedInk)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    Text("\(recurringExpenses.count)")
+                        .font(ALITypography.titleLarge)
+                        .foregroundStyle(ALIColors.mutedInk)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(ALIColors.mutedInk)
+                }
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var balancesCard: some View {

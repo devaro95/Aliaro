@@ -30,6 +30,7 @@ struct AliaroApp: App {
             EventCategory.self,
             Expense.self,
             ExpenseSettlement.self,
+            RecurringExpense.self,
             ExpenseCategory.self,
             ActivityLogEntry.self,
             ExpenseArchive.self,
