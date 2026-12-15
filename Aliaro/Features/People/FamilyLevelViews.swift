@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Gamification UI: family level card (Home), level section (People),
+// Gamification UI: family level ring (Home top bar), level section (People),
 // all levels sheet, "+N XP" toast and level-up celebration.
 // See docs/claude/aliaro-gamificacion.md.
 
@@ -24,150 +24,131 @@ struct FamilyLevelBadge: View {
     }
 }
 
-/// Level, title and progress to the next level.
-struct FamilyLevelHeader: View {
-    @ObservedObject var store: FamilyXPStore = .shared
+/// Home top bar (in place of the avatar): the family level with a ring that
+/// fills with the XP earned towards the next level. Opens People.
+struct FamilyLevelRingButton: View {
+    @ObservedObject private var store: FamilyXPStore = .shared
+    let action: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                FamilyLevelBadge(level: store.level)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Level \(store.level)")
-                        .font(ALITypography.labelLarge)
-                        .foregroundStyle(ALIColors.mutedInk)
-                    Text(store.title)
-                        .font(ALITypography.titleLarge)
-                        .foregroundStyle(ALIColors.ink)
-                }
-                Spacer(minLength: 0)
+        Button(action: action) {
+            ZStack {
+                Circle()
+                    .fill(ALIColors.surface)
+                Circle()
+                    .stroke(ALIColors.surfaceVariant, lineWidth: 4)
+                Circle()
+                    .trim(from: 0, to: min(1, max(0, store.progress)))
+                    .stroke(ALIColors.sun, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.spring(response: 0.6, dampingFraction: 0.8), value: store.progress)
+                Text("\(store.level)")
+                    .font(.system(size: 17, weight: .black, design: .rounded))
+                    .foregroundStyle(ALIColors.ink)
+                    .minimumScaleFactor(0.6)
+                    .padding(6)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(ALIColors.surfaceVariant)
-                        Capsule()
-                            .fill(ALIColors.sun)
-                            .frame(width: max(8, proxy.size.width * min(1, max(0, store.progress))))
-                    }
-                }
-                .frame(height: 10)
-                .animation(.spring(response: 0.5, dampingFraction: 0.8), value: store.progress)
-                Text("\(store.nextLevelXP - store.xp) XP to level \(store.level + 1)")
-                    .font(ALITypography.labelLarge)
-                    .foregroundStyle(ALIColors.mutedInk)
-            }
+            .frame(width: 44, height: 44)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Level \(store.level)"))
+        .accessibilityValue(Text("\(store.nextLevelXP - store.xp) XP to level \(store.level + 1)"))
     }
 }
 
-/// Home block "Family level".
-struct FamilyLevelHomeCard: View {
-    var body: some View {
-        ALICard {
-            FamilyLevelHeader()
-        }
-        .padding(.horizontal, 20)
-    }
-}
-
-/// People: level, streak (the week around today) and all levels.
+/// People, compact (two lines): level badge, title, XP left and progress
+/// bar; below, the streak as the week around today (3 days before, today,
+/// 3 after) with a tick or an X per past day. Tapping it opens all levels.
 struct FamilyLevelSection: View {
     @ObservedObject private var store: FamilyXPStore = .shared
     @State private var showLevels = false
 
     var body: some View {
-        ALICard {
-            VStack(alignment: .leading, spacing: 18) {
-                FamilyLevelHeader()
-
-                FamilyStreakWeek()
-
-                Button {
-                    Track.event("family_levels_open")
-                    showLevels = true
-                } label: {
-                    HStack {
-                        Text("All levels")
-                            .font(ALITypography.bodyLarge)
-                            .foregroundStyle(ALIColors.ink)
-                        Spacer()
+        Button {
+            Track.event("family_levels_open")
+            showLevels = true
+        } label: {
+            ALICard(padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 12) {
+                        FamilyLevelBadge(level: store.level, size: 40)
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                Text(store.title)
+                                    .font(ALITypography.titleLarge)
+                                    .foregroundStyle(ALIColors.ink)
+                                    .lineLimit(1)
+                                Spacer(minLength: 4)
+                                Text("\(store.nextLevelXP - store.xp) XP to \(store.level + 1)")
+                                    .font(ALITypography.labelLarge)
+                                    .foregroundStyle(ALIColors.mutedInk)
+                                    .lineLimit(1)
+                            }
+                            GeometryReader { proxy in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(ALIColors.surfaceVariant)
+                                    Capsule()
+                                        .fill(ALIColors.sun)
+                                        .frame(width: max(8, proxy.size.width * min(1, max(0, store.progress))))
+                                }
+                            }
+                            .frame(height: 8)
+                            .animation(.spring(response: 0.5, dampingFraction: 0.8), value: store.progress)
+                        }
                         Image(systemName: "chevron.right")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(ALIColors.mutedInk)
                     }
-                    .contentShape(Rectangle())
+                    FamilyStreakRow()
                 }
-                .buttonStyle(.plain)
             }
         }
+        .buttonStyle(.plain)
         .sheet(isPresented: $showLevels) { FamilyLevelsSheet() }
     }
 }
 
-/// Streak: 7 days with today in the middle (3 before, 3 after). Past days
-/// show a tick (the family did something) or an X; today a tick once
-/// there's activity; the days ahead are still empty.
-struct FamilyStreakWeek: View {
+/// Streak in one line: flame + days in a row, then 7 small days with today
+/// in the middle. Past days: tick (the family did something) or X; today a
+/// tick once there's activity (ringed); the days ahead are empty.
+struct FamilyStreakRow: View {
     @ObservedObject private var store: FamilyXPStore = .shared
 
-    private static let weekdayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.timeZone = FamilyXPStore.madrid
-        formatter.setLocalizedDateFormatFromTemplate("EEEEE")
-        return formatter
-    }()
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(ALIColors.primary)
-                Text("Day streak")
-                    .font(ALITypography.titleLarge)
-                    .foregroundStyle(ALIColors.ink)
-                Spacer()
-                Text("\(store.streak) days")
-                    .font(ALITypography.labelLarge)
-                    .foregroundStyle(ALIColors.mutedInk)
-            }
-            HStack(spacing: 0) {
-                ForEach(-3...3, id: \.self) { offset in
-                    dayView(offset)
-                        .frame(maxWidth: .infinity)
-                }
+        HStack(spacing: 6) {
+            Image(systemName: "flame.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(ALIColors.primary)
+            Text("\(store.streak) days")
+                .font(ALITypography.labelLarge)
+                .foregroundStyle(ALIColors.mutedInk)
+            Spacer(minLength: 8)
+            ForEach(-3...3, id: \.self) { offset in
+                dot(offset)
             }
         }
     }
 
-    private func dayView(_ offset: Int) -> some View {
-        let date = FamilyXPStore.madridDate(daysFromToday: offset)
-        let active = offset <= 0 && store.isActive(FamilyXPStore.madridKey(date))
-        let isToday = offset == 0
-        return VStack(spacing: 6) {
-            Text(Self.weekdayFormatter.string(from: date).capitalized)
-                .font(ALITypography.labelLarge.weight(isToday ? .bold : .medium))
-                .foregroundStyle(isToday ? ALIColors.ink : ALIColors.mutedInk)
-            ZStack {
-                Circle()
-                    .fill(active ? ALIColors.success : ALIColors.surfaceVariant)
-                    .opacity(offset > 0 ? 0.5 : 1)
-                if isToday {
-                    Circle().stroke(ALIColors.sun, lineWidth: 3)
-                }
-                if active {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(ALIColors.onAccent)
-                } else if offset < 0 {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(ALIColors.error)
-                }
+    private func dot(_ offset: Int) -> some View {
+        let active = offset <= 0 && store.isActive(FamilyXPStore.madridKey(FamilyXPStore.madridDate(daysFromToday: offset)))
+        return ZStack {
+            Circle()
+                .fill(active ? ALIColors.success : ALIColors.surfaceVariant)
+                .opacity(offset > 0 ? 0.5 : 1)
+            if offset == 0 {
+                Circle().stroke(ALIColors.sun, lineWidth: 2)
             }
-            .frame(width: 34, height: 34)
+            if active {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 9, weight: .heavy))
+                    .foregroundStyle(ALIColors.onAccent)
+            } else if offset < 0 {
+                Image(systemName: "xmark")
+                    .font(.system(size: 8, weight: .heavy))
+                    .foregroundStyle(ALIColors.error)
+            }
         }
+        .frame(width: 20, height: 20)
     }
 }
 

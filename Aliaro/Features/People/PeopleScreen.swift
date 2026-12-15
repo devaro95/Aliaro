@@ -48,11 +48,11 @@ struct PeopleScreen: View {
             Color.clear.frame(height: 0).trackBottomBarScroll(bottomBarScrollTracker)
 
             VStack(spacing: 16) {
-                ALITopBar(title: "People", accent: ALIColors.peopleAccent)
+                // No title: the screen opens straight on the family.
+                membersSection
+                    .padding(.top, 12)
 
                 FamilyLevelSection()
-
-                membersSection
 
                 if premium.subscriptions.isSubscribed {
                     subscriptionCard

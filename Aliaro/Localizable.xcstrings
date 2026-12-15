@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld XP to %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld XP to %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld XP al %2$lld"
+          }
+        }
+      }
+    },
     "Just moved in" : {
       "localizations" : {
         "en" : {
@@ -189,38 +205,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld XP para el nivel %2$lld"
-          }
-        }
-      }
-    },
-    "Family level" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Family level"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nivel de la familia"
-          }
-        }
-      }
-    },
-    "Day streak" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Day streak"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Días de racha"
           }
         }
       }

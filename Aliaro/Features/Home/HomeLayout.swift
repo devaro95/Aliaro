@@ -3,7 +3,6 @@ import SwiftUI
 /// A section of the Home screen that can be moved (and, except the
 /// features grid, hidden) from "Customize Home".
 enum HomeBlock: String, CaseIterable, Identifiable {
-    case level
     case today
     case board
     case features
@@ -12,7 +11,6 @@ enum HomeBlock: String, CaseIterable, Identifiable {
 
     var label: LocalizedStringKey {
         switch self {
-        case .level: return "Family level"
         case .today: return "Today"
         case .board: return "Board"
         case .features: return "All features"
@@ -21,7 +19,6 @@ enum HomeBlock: String, CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
-        case .level: return "sparkles"
         case .today: return "sun.max.fill"
         case .board: return "pin.fill"
         case .features: return "square.grid.2x2.fill"
@@ -30,7 +27,6 @@ enum HomeBlock: String, CaseIterable, Identifiable {
 
     var accent: Color {
         switch self {
-        case .level: return ALIColors.sun
         case .today: return ALIColors.sun
         case .board: return ALIColors.boardAccent
         case .features: return ALIColors.primary

@@ -104,7 +104,6 @@ struct HomeScreen: View {
         return (try? modelContext.fetch(FetchDescriptor<ExpenseSettlement>())) ?? []
     }
 
-    private var currentMember: FamilyMember? { members.first(where: \.isCurrentDevice) }
 
     /// Visible features in this member's personal order.
     private var visibleFeatures: [AppTab] {
@@ -149,10 +148,10 @@ struct HomeScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Customize Home"))
-                    ALIAvatarButton(name: currentMember?.name) {
+                    // Family level: the ring fills with the XP towards the next level.
+                    FamilyLevelRingButton {
                         onOpen(.people)
                     }
-                    .accessibilityLabel(Text("People"))
                     // The "+" on other screens is a 58pt button scaled to 0.72, so its
                     // circle sits ~7pt in from the edge: match its center.
                     .padding(.trailing, 7)
@@ -198,7 +197,6 @@ struct HomeScreen: View {
         layout.orderedBlocks.filter { block in
             guard !layout.isHidden(block) else { return false }
             switch block {
-            case .level: return true
             case .today: return !summaryCards.isEmpty
             case .board: return visibleFeatures.contains(.board) && (premium.isLocked(.board) || !myBoardNotes.isEmpty)
             case .features: return true
@@ -209,8 +207,6 @@ struct HomeScreen: View {
     @ViewBuilder
     private func blockView(_ block: HomeBlock) -> some View {
         switch block {
-        case .level:
-            FamilyLevelHomeCard()
         case .today:
             let cards = summaryCards
             VStack(alignment: .leading, spacing: 16) {
