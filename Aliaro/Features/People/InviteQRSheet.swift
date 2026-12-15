@@ -3,7 +3,7 @@ import Combine
 import UIKit
 import CoreImage.CIFilterBuiltins
 
-/// Sheet that generates a single-use invite and shows it as a QR code so
+/// Sheet that generates an invite (valid for anyone during 24 h) and shows it as a QR code so
 /// another person can scan it and join the family group.
 ///
 /// With `isOnboarding` it's the step shown right after creating a group and
