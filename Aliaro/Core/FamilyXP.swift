@@ -230,6 +230,14 @@ final class FamilyXPStore: ObservableObject {
         }
     }
 
+    /// Debug menu: show the level-up celebration for the current level.
+    func debugShowLevelUp() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            pendingCelebration = max(level, 1)
+        }
+    }
+
     func markCelebrated() {
         guard let familyID, let level = pendingCelebration else { return }
         UserDefaults.standard.set(level, forKey: celebratedKey(familyID))
