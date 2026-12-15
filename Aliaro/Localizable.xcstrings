@@ -8343,6 +8343,22 @@
         }
       }
     },
+    "Mark a reminder as done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark a reminder as done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcar un recordatorio como hecho"
+          }
+        }
+      }
+    },
     "Mark a task as done" : {
       "localizations" : {
         "en" : {
