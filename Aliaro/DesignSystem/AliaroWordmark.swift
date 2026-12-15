@@ -7,11 +7,15 @@ import CoreText
 /// above the "i" itself. Static by default; `animated: true` (used by
 /// `SplashView`) types the letters in one by one, wave-style, and drops
 /// the dot into place last, calling `onFinished` once it settles.
+/// `animated: true, looping: true` (used while loading the family group)
+/// plays the same entrance but, instead of fading out, keeps the dot
+/// bouncing on the "i" until the view goes away.
 struct AliaroWordmark: View {
     var size: CGFloat = 48
     var textColor: Color = ALIColors.ink
     var dotColor: Color = ALIColors.primary
     var animated: Bool = false
+    var looping: Bool = false
     var onFinished: (() -> Void)? = nil
 
     private static let letters: [Character] = Array("Aliaro")
@@ -20,6 +24,8 @@ struct AliaroWordmark: View {
     @State private var visibleCount: Int
     @State private var showDot: Bool
     @State private var isExiting = false
+    @State private var isBouncing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let letterStagger: Double = 0.09
     private let letterSpringResponse: Double = 0.5
@@ -33,12 +39,14 @@ struct AliaroWordmark: View {
         textColor: Color = ALIColors.ink,
         dotColor: Color = ALIColors.primary,
         animated: Bool = false,
+        looping: Bool = false,
         onFinished: (() -> Void)? = nil
     ) {
         self.size = size
         self.textColor = textColor
         self.dotColor = dotColor
         self.animated = animated
+        self.looping = looping
         self.onFinished = onFinished
         _visibleCount = State(initialValue: animated ? 0 : Self.letters.count)
         _showDot = State(initialValue: !animated)
@@ -98,14 +106,18 @@ struct AliaroWordmark: View {
             ZStack(alignment: Alignment(horizontal: .center, vertical: .firstTextBaseline)) {
                 Text("ı")
                     .font(.system(size: size * iScale, weight: .black, design: .rounded))
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: dotSize, height: dotSize)
-                    .alignmentGuide(.firstTextBaseline) { _ in lAscender }
-                    .offset(y: showDot ? 0 : -dotDropDistance)
-                    .opacity(showDot ? 1 : 0)
-                    .scaleEffect(showDot ? 1 : 0.3)
-                    .animation(animated ? .interpolatingSpring(stiffness: 300, damping: 11) : nil, value: showDot)
+                Group {
+                    if isBouncing {
+                        bouncingDot
+                    } else {
+                        dot
+                            .offset(y: showDot ? 0 : -dotDropDistance)
+                            .opacity(showDot ? 1 : 0)
+                            .scaleEffect(showDot ? 1 : 0.3)
+                            .animation(animated ? .interpolatingSpring(stiffness: 300, damping: 11) : nil, value: showDot)
+                    }
+                }
+                .alignmentGuide(.firstTextBaseline) { _ in lAscender }
             }
             .opacity(isVisible ? 1 : 0)
             .offset(y: isVisible ? 0 : size * 18 / 48)
@@ -121,6 +133,45 @@ struct AliaroWordmark: View {
         }
     }
 
+    private var dot: some View {
+        Circle()
+            .fill(dotColor)
+            .frame(width: dotSize, height: dotSize)
+    }
+
+    /// The landed dot hopping up off the "i" and back down, squashing a
+    /// little on each landing, forever (the loading form of the wordmark).
+    private var bouncingDot: some View {
+        dot.keyframeAnimator(initialValue: DotBounce(), repeating: true) { content, value in
+            content
+                .scaleEffect(x: value.scaleX, y: value.scaleY, anchor: .bottom)
+                .offset(y: value.y)
+        } keyframes: { _ in
+            KeyframeTrack(\.y) {
+                LinearKeyframe(0, duration: 0.25)
+                CubicKeyframe(-dotDropDistance * 0.75, duration: 0.32)
+                CubicKeyframe(0, duration: 0.28)
+                LinearKeyframe(0, duration: 0.35)
+            }
+            KeyframeTrack(\.scaleX) {
+                LinearKeyframe(1, duration: 0.85)
+                LinearKeyframe(1.3, duration: 0.07)
+                SpringKeyframe(1, duration: 0.28)
+            }
+            KeyframeTrack(\.scaleY) {
+                LinearKeyframe(1, duration: 0.85)
+                LinearKeyframe(0.75, duration: 0.07)
+                SpringKeyframe(1, duration: 0.28)
+            }
+        }
+    }
+
+    private struct DotBounce {
+        var y: CGFloat = 0
+        var scaleX: CGFloat = 1
+        var scaleY: CGFloat = 1
+    }
+
     private func animateIn() {
         for index in Self.letters.indices {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * letterStagger) {
@@ -131,6 +182,14 @@ struct AliaroWordmark: View {
         let allLettersSettled = Double(Self.letters.count - 1) * letterStagger + letterSpringResponse
         DispatchQueue.main.asyncAfter(deadline: .now() + allLettersSettled + dotDelayAfterLetters) {
             showDot = true
+        }
+
+        if looping {
+            guard !reduceMotion else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + allLettersSettled + dotDelayAfterLetters + dotSpringDuration) {
+                isBouncing = true
+            }
+            return
         }
 
         let totalDuration = allLettersSettled + dotDelayAfterLetters + dotSpringDuration + holdBeforeExit
