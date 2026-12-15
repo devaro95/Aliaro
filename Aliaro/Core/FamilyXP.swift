@@ -40,6 +40,90 @@ enum FamilyLevel {
 /// given by the server (triggers); the app only reads it. Also drives the
 /// "+N XP" toast (only for this member's actions) and the level-up
 /// celebration (once per level and device).
+/// What each action is worth, for the "All levels" sheet. The XP comes from
+/// `xp_rules` (the server gives it), so the list never drifts from what is
+/// really earned; this only sets sections, order and texts. Actions with no
+/// rule or 0 XP are hidden. Same catalog as Android `FamilyXPRules`.
+enum FamilyXPRules {
+    struct Section {
+        let title: LocalizedStringResource
+        let actions: [(key: String, label: LocalizedStringResource)]
+    }
+
+    static let sections: [Section] = [
+        Section(title: "Shopping", actions: [
+            ("add_item", "Add a product to the list"),
+            ("buy_item", "Mark a product as bought"),
+            ("create_list", "Create a list"),
+            ("list_completed", "Complete a whole list")
+        ]),
+        Section(title: "House tasks", actions: [
+            ("create_task", "Create a task"),
+            ("task_done", "Mark a task as done"),
+            ("task_on_time", "Bonus: task done on time")
+        ]),
+        Section(title: "Weekly menu", actions: [
+            ("add_dish", "Add a dish to the catalog"),
+            ("plan_meal", "Plan a meal in the menu"),
+            ("week_planned", "Plan the whole week")
+        ]),
+        Section(title: "Recipes", actions: [
+            ("create_recipe", "Create a recipe"),
+            ("recipe_photo", "Bonus: recipe with a photo")
+        ]),
+        Section(title: "Calendar", actions: [
+            ("create_event", "Create a calendar event")
+        ]),
+        Section(title: "Reminders", actions: [
+            ("create_reminder", "Create a reminder")
+        ]),
+        Section(title: "Finances", actions: [
+            ("add_expense", "Add an expense or income"),
+            ("create_recurring", "Create a recurring expense"),
+            ("create_category", "Create a category"),
+            ("archive_finances", "Archive finances"),
+            ("add_settlement", "Record a settlement")
+        ]),
+        Section(title: "Board", actions: [
+            ("board_note", "Post a note on the board")
+        ]),
+        Section(title: "Other", actions: [
+            ("add_place", "Add a place"),
+            ("add_wifi", "Set up a Wi-Fi network"),
+            ("add_country", "Mark a country as visited")
+        ]),
+        Section(title: "Family", actions: [
+            ("member_joined", "A new member joins"),
+            ("first_action", "A new member's first action"),
+            ("link_email", "Link an email to your account"),
+            ("customize_app", "Customize the home screen")
+        ]),
+        Section(title: "Streak", actions: [
+            ("daily_active", "Active day (at least one action)"),
+            ("streak_7", "7-day streak"),
+            ("streak_30", "30-day streak"),
+            ("all_members_week", "A week where everyone takes part")
+        ])
+    ]
+
+    /// XP per action (`xp_rules.action` → xp). Empty if it can't be loaded.
+    static func fetch() async -> [String: Int] {
+        struct Row: Decodable { let action: String; let xp: Int }
+        do {
+            let rows: [Row] = try await supabase
+                .from("xp_rules")
+                .select("action,xp")
+                .eq("enabled", value: true)
+                .execute()
+                .value
+            return Dictionary(rows.map { ($0.action, $0.xp) }, uniquingKeysWith: { first, _ in first })
+        } catch {
+            print("⚠️ Could not fetch xp_rules (\(error))")
+            return [:]
+        }
+    }
+}
+
 @MainActor
 final class FamilyXPStore: ObservableObject {
     static let shared = FamilyXPStore()

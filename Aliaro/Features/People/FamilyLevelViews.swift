@@ -165,6 +165,8 @@ struct FamilyStreakRow: View {
 /// Every title with its levels: reached, current and locked.
 struct FamilyLevelsSheet: View {
     @ObservedObject private var store: FamilyXPStore = .shared
+    /// XP per action from `xp_rules`, listed below the levels.
+    @State private var xpRules: [String: Int] = [:]
 
     var body: some View {
         NavigationStack {
@@ -184,6 +186,9 @@ struct FamilyLevelsSheet: View {
                             }
                         }
                     }
+                    if !xpRules.isEmpty {
+                        xpPerAction
+                    }
                 }
                 .padding(20)
             }
@@ -194,6 +199,54 @@ struct FamilyLevelsSheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .trackScreen("family_levels")
+        .task { xpRules = await FamilyXPRules.fetch() }
+    }
+
+    /// What each action is worth, by section (only actions that give XP).
+    private var xpPerAction: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("XP per action")
+                .font(ALITypography.titleLarge)
+                .foregroundStyle(ALIColors.ink)
+                .padding(.top, 8)
+            ForEach(Array(FamilyXPRules.sections.enumerated()), id: \.offset) { _, section in
+                let actions = section.actions.filter { (xpRules[$0.key] ?? 0) > 0 }
+                if !actions.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(section.title)
+                            .font(ALITypography.labelLarge)
+                            .foregroundStyle(ALIColors.mutedInk)
+                        ALICard {
+                            VStack(spacing: 0) {
+                                ForEach(Array(actions.enumerated()), id: \.offset) { index, action in
+                                    HStack(spacing: 12) {
+                                        Text(action.label)
+                                            .font(ALITypography.bodyLarge)
+                                            .foregroundStyle(ALIColors.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        Spacer()
+                                        Text("+\(xpRules[action.key] ?? 0) XP")
+                                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                                            .foregroundStyle(ALIColors.onAccent)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 5)
+                                            .background(ALIColors.sun)
+                                            .clipShape(Capsule())
+                                    }
+                                    .padding(.vertical, 10)
+                                    if index < actions.count - 1 {
+                                        Divider().overlay(ALIColors.outline)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Text("Some actions have a daily limit.")
+                .font(ALITypography.bodyMedium)
+                .foregroundStyle(ALIColors.mutedInk)
+        }
     }
 
     private func row(_ tier: (from: Int, to: Int?, title: LocalizedStringResource)) -> some View {
@@ -256,20 +309,37 @@ struct FamilyXPToast: View {
     }
 }
 
-/// Full screen celebration when the family reaches a new level.
+/// Full screen celebration when the family reaches a new level: the badge
+/// starts on the previous level, its ring fills up, the number rolls over to
+/// the new level with a pop, a flash and confetti, then the texts come in.
 struct FamilyLevelUpView: View {
     let level: Int
     let onClose: () -> Void
-    @State private var appeared = false
+
+    @State private var cardShown = false
+    @State private var ringFill: CGFloat = 0
+    @State private var shownLevel: Int
+    @State private var pop = false
+    @State private var flash = false
+    @State private var burst = false
+    @State private var confettiFaded = false
+    @State private var textsShown = false
+    @State private var pieces = ConfettiPiece.make(count: 28)
+
+    private let badgeSize: CGFloat = 110
+
+    init(level: Int, onClose: @escaping () -> Void) {
+        self.level = level
+        self.onClose = onClose
+        _shownLevel = State(initialValue: max(1, level - 1))
+    }
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea()
+            Color.black.opacity(cardShown ? 0.45 : 0).ignoresSafeArea()
                 .onTapGesture(perform: onClose)
             VStack(spacing: 18) {
-                FamilyLevelBadge(level: level, size: 110)
-                    .scaleEffect(appeared ? 1 : 0.4)
-                    .rotationEffect(.degrees(appeared ? 0 : -25))
+                badge
                 VStack(spacing: 6) {
                     Text("New level!")
                         .font(ALITypography.headlineLarge)
@@ -283,19 +353,106 @@ struct FamilyLevelUpView: View {
                         .padding(.top, 4)
                 }
                 .multilineTextAlignment(.center)
+                .opacity(textsShown ? 1 : 0)
+                .offset(y: textsShown ? 0 : 12)
                 ALIPrimaryButton(text: "Great!", accent: ALIColors.sun, action: onClose)
+                    .opacity(textsShown ? 1 : 0)
             }
             .padding(28)
+            .frame(maxWidth: .infinity)
             .background(ALIColors.surface)
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             .padding(.horizontal, 32)
-            .scaleEffect(appeared ? 1 : 0.85)
-            .opacity(appeared ? 1 : 0)
+            .scaleEffect(cardShown ? 1 : 0.85)
+            .opacity(cardShown ? 1 : 0)
         }
-        .onAppear {
-            Track.event("family_level_up_shown", ["level": level])
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.65)) { appeared = true }
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        .task { await play() }
+    }
+
+    private var badge: some View {
+        ZStack {
+            // Confetti, flying out from the badge.
+            ForEach(pieces) { piece in
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(piece.color)
+                    .frame(width: piece.width, height: piece.width * 1.8)
+                    .rotationEffect(.degrees(burst ? piece.spin : 0))
+                    .offset(burst ? piece.target : .zero)
+                    .scaleEffect(burst ? 1 : 0.2)
+                    .opacity(burst && !confettiFaded ? 1 : 0)
+            }
+            // Flash ring.
+            Circle()
+                .stroke(ALIColors.sun, lineWidth: 6)
+                .frame(width: badgeSize + 24, height: badgeSize + 24)
+                .scaleEffect(flash ? 1.7 : 1)
+                .opacity(flash ? 0 : (pop ? 0.9 : 0))
+            // Progress ring towards the new level.
+            Circle()
+                .stroke(ALIColors.surfaceVariant, lineWidth: 7)
+                .frame(width: badgeSize + 24, height: badgeSize + 24)
+            Circle()
+                .trim(from: 0, to: ringFill)
+                .stroke(ALIColors.sun, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: badgeSize + 24, height: badgeSize + 24)
+            ZStack {
+                Circle().fill(ALIColors.sun)
+                Circle().stroke(ALIColors.onAccent.opacity(0.12), lineWidth: 3)
+                Text("\(shownLevel)")
+                    .font(.system(size: badgeSize * 0.42, weight: .black, design: .rounded))
+                    .foregroundStyle(ALIColors.onAccent)
+                    .contentTransition(.numericText(value: Double(shownLevel)))
+            }
+            .frame(width: badgeSize, height: badgeSize)
+            .scaleEffect(pop ? 1 : 0.92)
+        }
+        .frame(width: badgeSize + 40, height: badgeSize + 40)
+    }
+
+    private func play() async {
+        Track.event("family_level_up_shown", ["level": level])
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { cardShown = true }
+        try? await Task.sleep(for: .milliseconds(350))
+        withAnimation(.easeInOut(duration: 0.9)) { ringFill = 1 }
+        try? await Task.sleep(for: .milliseconds(950))
+        // Level change.
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) {
+            shownLevel = level
+            pop = true
+        }
+        withAnimation(.easeOut(duration: 0.7)) { flash = true }
+        withAnimation(.easeOut(duration: 1.1)) { burst = true }
+        try? await Task.sleep(for: .milliseconds(250))
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { textsShown = true }
+        withAnimation(.easeIn(duration: 0.6).delay(0.3)) { confettiFaded = true }
+        // The ring starts over for the next level.
+        try? await Task.sleep(for: .milliseconds(400))
+        withAnimation(.easeOut(duration: 0.3)) { ringFill = 0 }
+    }
+}
+
+/// One confetti piece of `FamilyLevelUpView`.
+private struct ConfettiPiece: Identifiable {
+    let id: Int
+    let color: Color
+    let width: CGFloat
+    let target: CGSize
+    let spin: Double
+
+    static func make(count: Int) -> [ConfettiPiece] {
+        let colors = [ALIColors.sun, ALIPalette.coral, ALIPalette.mint, ALIPalette.sky, ALIPalette.lavender, ALIPalette.blush]
+        return (0..<count).map { index in
+            let angle = Double(index) / Double(count) * 2 * .pi + Double.random(in: -0.15...0.15)
+            let distance = CGFloat.random(in: 90...150)
+            return ConfettiPiece(
+                id: index,
+                color: colors[index % colors.count],
+                width: CGFloat.random(in: 5...8),
+                target: CGSize(width: cos(angle) * distance, height: sin(angle) * distance + 30),
+                spin: Double.random(in: -360...360)
+            )
         }
     }
 }
