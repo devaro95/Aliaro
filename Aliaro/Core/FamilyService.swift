@@ -760,6 +760,7 @@ final class FamilyService: ObservableObject {
         } catch {
             lastError = error.localizedDescription
         }
+        await FamilyXPStore.shared.refresh(familyID: familyID, memberID: session.memberID)
     }
 
     /// Admin-only: turns tabs on/off in the bottom bar for the whole
@@ -851,6 +852,7 @@ final class FamilyService: ObservableObject {
         let updates = newChannel.postgresChange(UpdateAction.self, schema: "public", table: "families", filter: "id=eq.\(familyID.uuidString)")
         await newChannel.subscribe()
         settingsChannel = newChannel
+        await FamilyXPStore.shared.startSync(familyID: familyID, memberID: session.memberID)
 
         settingsListenTask = Task { [weak self] in
             for await change in updates {
@@ -871,6 +873,7 @@ final class FamilyService: ObservableObject {
     }
 
     func stopSettingsSync() async {
+        await FamilyXPStore.shared.stopSync()
         settingsListenTask?.cancel()
         settingsListenTask = nil
         if let settingsChannel {

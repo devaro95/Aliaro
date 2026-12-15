@@ -20,6 +20,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
     case recurringExpense = "recurring_expense"
     case memberJoined = "member_joined"
     case memberLeft = "member_left"
+    case familyLevel = "family_level"
 
     var id: String { rawValue }
 
@@ -43,7 +44,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         switch self {
         case .reminders, .eventUpcoming, .taskDue: return .scheduled
         case .eventCreated, .noteCreated, .taskCreated, .reminderAssigned, .recurringExpense: return .activity
-        case .memberJoined, .memberLeft: return .group
+        case .memberJoined, .memberLeft, .familyLevel: return .group
         }
     }
 
@@ -59,6 +60,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .recurringExpense: return "Recurring expenses"
         case .memberJoined: return "Someone joins the group"
         case .memberLeft: return "Someone leaves the group"
+        case .familyLevel: return "Family level ups"
         }
     }
 
@@ -74,6 +76,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .recurringExpense: return "When a subscription is added to Finances"
         case .memberJoined: return "When a new member joins"
         case .memberLeft: return "When a member leaves or is removed"
+        case .familyLevel: return "When your family reaches a new level"
         }
     }
 
@@ -89,6 +92,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .recurringExpense: return "arrow.triangle.2.circlepath"
         case .memberJoined: return "person.badge.plus"
         case .memberLeft: return "person.badge.minus"
+        case .familyLevel: return "star.fill"
         }
     }
 }

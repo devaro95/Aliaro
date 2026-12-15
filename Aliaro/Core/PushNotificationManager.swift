@@ -78,7 +78,10 @@ extension PushNotificationManager: UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        Track.event("push_received_foreground", ["kind": Self.kind(of: notification)])
+        let kind = Self.kind(of: notification)
+        Track.event("push_received_foreground", ["kind": kind])
+        // Family level up: the app already shows the celebration on screen.
+        if kind == "family_level_up" { completionHandler([]); return }
         completionHandler([.banner, .sound, .badge])
     }
 

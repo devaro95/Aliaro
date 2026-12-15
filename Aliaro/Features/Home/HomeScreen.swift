@@ -104,7 +104,6 @@ struct HomeScreen: View {
         return (try? modelContext.fetch(FetchDescriptor<ExpenseSettlement>())) ?? []
     }
 
-    private var currentMember: FamilyMember? { members.first(where: \.isCurrentDevice) }
 
     /// Visible features in this member's personal order.
     private var visibleFeatures: [AppTab] {
@@ -149,10 +148,10 @@ struct HomeScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Customize Home"))
-                    ALIAvatarButton(name: currentMember?.name) {
+                    // Family level: the ring fills with the XP towards the next level.
+                    FamilyLevelRingButton {
                         onOpen(.people)
                     }
-                    .accessibilityLabel(Text("People"))
                     // The "+" on other screens is a 58pt button scaled to 0.72, so its
                     // circle sits ~7pt in from the edge: match its center.
                     .padding(.trailing, 7)

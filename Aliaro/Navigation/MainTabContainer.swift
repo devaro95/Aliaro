@@ -21,6 +21,7 @@ struct MainTabContainer: View {
     @StateObject private var bottomBarScrollTracker = BottomBarScrollTracker()
     /// Screens shown over everything (Lists → add products) hide the bar too.
     @StateObject private var screenChrome = ScreenChrome()
+    @ObservedObject private var xpStore = FamilyXPStore.shared
     @Environment(\.colorScheme) private var colorScheme
 
     init() {
@@ -119,6 +120,24 @@ struct MainTabContainer: View {
         }
         .animation(.easeInOut(duration: 0.25), value: hidesBottomBar)
         .background(ALIColors.background)
+        // Gamification: "+N XP" after this member's actions and the level-up celebration.
+        .overlay(alignment: .top) {
+            if let amount = xpStore.toastXP {
+                FamilyXPToast(amount: amount)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: xpStore.toastXP)
+        .overlay {
+            if let level = xpStore.pendingCelebration, !xpStore.showIntro {
+                FamilyLevelUpView(level: level) {
+                    withAnimation { xpStore.markCelebrated() }
+                }
+                .transition(.opacity)
+            }
+        }
         .ignoresSafeArea(.keyboard)
         .onReceive(PushNotificationManager.shared.$pendingTab.compactMap { $0 }) { tab in
             PushNotificationManager.shared.pendingTab = nil
@@ -146,6 +165,15 @@ struct MainTabContainer: View {
                 "visible_tabs": AppTab.visibleFeatures(excluding: familySession.disabledTabs).count,
             ])
         }
+        // Family levels intro: once, when nothing else (onboarding invite or paywall) is on screen.
+        .task {
+            try? await Task.sleep(for: .milliseconds(1200))
+            showXPIntroIfFree()
+        }
+        .onChange(of: familyService.showsOnboardingPaywall) { _, shown in if !shown { showXPIntroIfFree() } }
+        .fullScreenCover(isPresented: $xpStore.showIntro) {
+            FamilyXPIntroView { completed in xpStore.finishIntro(completed: completed) }
+        }
         .onChange(of: scenePhase) { oldPhase, newPhase in
             // Back from the background: catch up on changes missed while suspended.
             guard oldPhase == .background, newPhase != .background,
@@ -169,6 +197,11 @@ struct MainTabContainer: View {
                 await familyService.startSettingsSync(familyID: familyID)
             }
         }
+    }
+
+    private func showXPIntroIfFree() {
+        guard familySession.familyID != nil, !familyService.showsOnboardingInvite, !familyService.showsOnboardingPaywall else { return }
+        xpStore.showIntroIfNeeded()
     }
 
     @ViewBuilder
