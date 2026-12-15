@@ -50,6 +50,8 @@ struct PeopleScreen: View {
             VStack(spacing: 16) {
                 ALITopBar(title: "People", accent: ALIColors.peopleAccent)
 
+                FamilyLevelSection()
+
                 membersSection
 
                 if premium.subscriptions.isSubscribed {

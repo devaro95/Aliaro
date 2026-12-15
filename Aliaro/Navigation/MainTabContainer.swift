@@ -21,6 +21,7 @@ struct MainTabContainer: View {
     @StateObject private var bottomBarScrollTracker = BottomBarScrollTracker()
     /// Screens shown over everything (Lists → add products) hide the bar too.
     @StateObject private var screenChrome = ScreenChrome()
+    @ObservedObject private var xpStore = FamilyXPStore.shared
     @Environment(\.colorScheme) private var colorScheme
 
     init() {
@@ -119,6 +120,24 @@ struct MainTabContainer: View {
         }
         .animation(.easeInOut(duration: 0.25), value: hidesBottomBar)
         .background(ALIColors.background)
+        // Gamification: "+N XP" after this member's actions and the level-up celebration.
+        .overlay(alignment: .top) {
+            if let amount = xpStore.toastXP {
+                FamilyXPToast(amount: amount)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: xpStore.toastXP)
+        .overlay {
+            if let level = xpStore.pendingCelebration {
+                FamilyLevelUpView(level: level) {
+                    withAnimation { xpStore.markCelebrated() }
+                }
+                .transition(.opacity)
+            }
+        }
         .ignoresSafeArea(.keyboard)
         .onReceive(PushNotificationManager.shared.$pendingTab.compactMap { $0 }) { tab in
             PushNotificationManager.shared.pendingTab = nil
