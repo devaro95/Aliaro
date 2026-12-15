@@ -58,10 +58,15 @@ struct ContentView: View {
             }
         }
         .background(ALIColors.background)
-        // Shown once, right after the creator finishes `FamilySetupView`
-        // (see `FamilyService.showsOnboardingPaywall`).
+        // Shown once, after the onboarding invite sheet that follows
+        // `FamilySetupView` (see `FamilyService.showsOnboardingPaywall`).
         .sheet(isPresented: $familyService.showsOnboardingPaywall) {
             PaywallView()
+        }
+        // Right after `FamilySetupView`, before the paywall: how the rest
+        // of the family can join (see `FamilyService.showsOnboardingInvite`).
+        .sheet(isPresented: $familyService.showsOnboardingInvite, onDismiss: familyService.finishOnboardingInvite) {
+            InviteQRSheet(isOnboarding: true)
         }
         #if DEBUG
         .debugMenuOnShake()

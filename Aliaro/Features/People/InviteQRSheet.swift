@@ -3,9 +3,15 @@ import Combine
 import UIKit
 import CoreImage.CIFilterBuiltins
 
-/// Sheet that generates a single-use invite and shows it as a QR code so
+/// Sheet that generates an invite (valid for anyone during 24 h) and shows it as a QR code so
 /// another person can scan it and join the family group.
+///
+/// With `isOnboarding` it's the step shown right after creating a group and
+/// finishing `FamilySetupView` (see `FamilyService.showsOnboardingInvite`):
+/// same QR and code, with a welcome text and a "Continue" button.
 struct InviteQRSheet: View {
+    var isOnboarding = false
+
     @EnvironmentObject private var familyService: FamilyService
     @Environment(\.dismiss) private var dismiss
 
@@ -20,18 +26,20 @@ struct InviteQRSheet: View {
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        trackedBody.trackScreen("invite_qr")
+        trackedBody.trackScreen(isOnboarding ? "invite_qr_onboarding" : "invite_qr")
     }
 
     @ViewBuilder
     private var trackedBody: some View {
         NavigationStack {
             VStack(spacing: 24) {
-                Text("Invite someone")
+                Text(isOnboarding ? "Invite your family" : "Invite someone")
                     .font(ALITypography.headlineMedium)
                     .foregroundStyle(ALIColors.ink)
 
-                Text("Have the other person scan this code from Aliaro to join your family group.")
+                Text(isOnboarding
+                     ? "Your group is ready. For the others to join, they need Aliaro: send them the invite link, or have them scan this QR code or type the code below in \"Join with a code\"."
+                     : "Have the other person scan this code from Aliaro to join your family group.")
                     .font(ALITypography.bodyMedium)
                     .foregroundStyle(ALIColors.mutedInk)
                     .multilineTextAlignment(.center)
@@ -95,7 +103,29 @@ struct InviteQRSheet: View {
                     }
                 }
 
+                // Same token as the QR (expires with it): opens Aliaro straight
+                // into joining, or the web page with the store link if not installed.
+                if let inviteToken {
+                    ShareLink(
+                        item: InviteLink.url(token: inviteToken),
+                        message: Text("Join my family group in Aliaro")
+                    ) {
+                        Label("Share invite link", systemImage: "square.and.arrow.up")
+                            .font(ALITypography.titleLarge)
+                            .foregroundStyle(ALIColors.familyAccent)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 48)
+                    }
+                    .simultaneousGesture(TapGesture().onEnded {
+                        Track.event("invite_link_shared", ["onboarding": isOnboarding])
+                    })
+                }
+
                 Spacer()
+
+                if isOnboarding {
+                    ALIPrimaryButton(text: "Continue", accent: ALIColors.familyAccent) { dismiss() }
+                }
             }
             .padding(20)
             .background(ALIColors.background)
@@ -134,8 +164,11 @@ struct InviteQRSheet: View {
     }
 
     private func timeRemainingLabel(until date: Date) -> String {
-        let seconds = max(0, Int(date.timeIntervalSince(now)))
-        return "Valid \(seconds / 60):\(String(format: "%02d", seconds % 60)) min"
+        // Invites last 24 h: hours + minutes is enough (rounded up so it
+        // never reads "0 min" while still valid).
+        let minutes = (max(0, Int(date.timeIntervalSince(now))) + 59) / 60
+        let duration = minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min"
+        return String(localized: "Valid for \(duration)")
     }
 
     private static func renderQR(from string: String) -> UIImage? {

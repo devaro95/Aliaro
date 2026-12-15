@@ -34,6 +34,9 @@ final class FamilyService: ObservableObject {
     /// paywall once, on top of Home. In-memory on purpose — it's offered
     /// only at that moment, never again on later launches.
     @Published var showsOnboardingPaywall = false
+    /// Shown once, right after `FamilySetupView`: the QR + code to invite
+    /// the rest of the family. The onboarding paywall comes after it.
+    @Published var showsOnboardingInvite = false
 
     /// Minimum time the "creating your group" screen stays up, regardless
     /// of how fast the setup above actually finishes.
@@ -160,7 +163,7 @@ final class FamilyService: ObservableObject {
         try await updateFamilySettings(disabledTabs: disabledTabs, startTab: session.startTab, favoriteTabs: favoriteTabs, currency: currency)
         // The currency was chosen here: no need to ask again in Finances.
         session.dismissCurrencyNotice()
-        offerPremiumAfterSetup()
+        showsOnboardingInvite = true
         needsInitialSetup = false
     }
 
@@ -168,8 +171,14 @@ final class FamilyService: ObservableObject {
     /// first 3 as favorites).
     func skipInitialSetup() {
         Track.event("family_initial_setup_skipped")
-        offerPremiumAfterSetup()
+        showsOnboardingInvite = true
         needsInitialSetup = false
+    }
+
+    /// Called when the onboarding invite sheet is dismissed: moves on to
+    /// the one-time paywall.
+    func finishOnboardingInvite() {
+        offerPremiumAfterSetup()
     }
 
     /// Queues the one-time paywall shown when landing on Home right after
@@ -369,8 +378,8 @@ final class FamilyService: ObservableObject {
     }
 
     /// Same as above, resolving by the 6-character short code instead of the QR token.
-    /// Sends the device id too: the server uses it to rate-limit repeated
-    /// wrong guesses (brute-forcing a short code) from the same device.
+    /// The server rate-limits code attempts per account and per IP (against
+    /// brute-forcing a short code); the device id is no longer used for that.
     func inviteInfo(code: String) async throws -> String {
         struct Body: Encodable { let code: String; let deviceId: String }
         struct Response: Decodable { let familyName: String }
