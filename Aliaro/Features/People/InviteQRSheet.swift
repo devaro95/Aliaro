@@ -129,7 +129,8 @@ struct InviteQRSheet: View {
             }
             .safeAreaInset(edge: .bottom) {
                 if isOnboarding {
-                    ALIPrimaryButton(text: "Continue", accent: ALIColors.familyAccent) { dismiss() }
+                    // Disabled until the QR has loaded, so the user sees how to invite before leaving.
+                    ALIPrimaryButton(text: "Continue", enabled: qrImage != nil, accent: ALIColors.familyAccent) { dismiss() }
                         .padding(.horizontal, 20)
                         .padding(.vertical, 12)
                         .background(ALIColors.background)
