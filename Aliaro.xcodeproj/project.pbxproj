@@ -61,7 +61,6 @@
 		F2E210261AB345E0AEA65496 /* HomeCustomizeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 889F1F838970476E91512DBF /* HomeCustomizeSheet.swift */; };
 		1112A015D2F04ED1A335CBE4 /* HomeLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E59E3B5917E423DB7BBB3B0 /* HomeLayout.swift */; };
 		2C40189686164394B439C12C /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02DD661AD5B44239FC50EF0 /* HomeScreen.swift */; };
-		D4752196D8C0420B9201554F /* WhatsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB96D72D4EB645BDA9C7933E /* WhatsNew.swift */; };
 		85363F7A3AA14751A888373F /* AddHouseTaskSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED5FEF5D5D624166954800D9 /* AddHouseTaskSheet.swift */; };
 		CF6170478B594981BA75BE18 /* HouseTaskDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E47684B25D294DCB852F3DE9 /* HouseTaskDetailSheet.swift */; };
 		7F8DE339C5CC47C499DE7069 /* HouseTasksCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9D3893CEC484091A9560978 /* HouseTasksCalendarView.swift */; };
@@ -238,7 +237,6 @@
 		889F1F838970476E91512DBF /* HomeCustomizeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCustomizeSheet.swift; sourceTree = "<group>"; };
 		3E59E3B5917E423DB7BBB3B0 /* HomeLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeLayout.swift; sourceTree = "<group>"; };
 		F02DD661AD5B44239FC50EF0 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreen.swift; sourceTree = "<group>"; };
-		CB96D72D4EB645BDA9C7933E /* WhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNew.swift; sourceTree = "<group>"; };
 		ED5FEF5D5D624166954800D9 /* AddHouseTaskSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddHouseTaskSheet.swift; sourceTree = "<group>"; };
 		E47684B25D294DCB852F3DE9 /* HouseTaskDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseTaskDetailSheet.swift; sourceTree = "<group>"; };
 		D9D3893CEC484091A9560978 /* HouseTasksCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseTasksCalendarView.swift; sourceTree = "<group>"; };
@@ -467,7 +465,6 @@
 				889F1F838970476E91512DBF,
 				3E59E3B5917E423DB7BBB3B0,
 				F02DD661AD5B44239FC50EF0,
-				CB96D72D4EB645BDA9C7933E
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -916,7 +913,6 @@
 				F2E210261AB345E0AEA65496 /* HomeCustomizeSheet.swift in Sources */,
 				1112A015D2F04ED1A335CBE4 /* HomeLayout.swift in Sources */,
 				2C40189686164394B439C12C /* HomeScreen.swift in Sources */,
-				D4752196D8C0420B9201554F /* WhatsNew.swift in Sources */,
 				85363F7A3AA14751A888373F /* AddHouseTaskSheet.swift in Sources */,
 				CF6170478B594981BA75BE18 /* HouseTaskDetailSheet.swift in Sources */,
 				7F8DE339C5CC47C499DE7069 /* HouseTasksCalendarView.swift in Sources */,
