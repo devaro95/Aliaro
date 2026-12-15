@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Gamification UI: family level ring (Home top bar), level section (People),
-// all levels sheet, "+N XP" toast and level-up celebration.
+// all levels sheet, "+N XP" toast, level-up celebration and the intro.
 // See docs/claude/aliaro-gamificacion.md.
 
 /// Round badge with the level number.
@@ -29,6 +29,7 @@ struct FamilyLevelBadge: View {
 struct FamilyLevelRingButton: View {
     @ObservedObject private var store: FamilyXPStore = .shared
     let action: () -> Void
+    @State private var bounce = false
 
     var body: some View {
         Button(action: action) {
@@ -49,8 +50,17 @@ struct FamilyLevelRingButton: View {
                     .padding(6)
             }
             .frame(width: 44, height: 44)
+            .scaleEffect(bounce ? 1.2 : 1)
         }
         .buttonStyle(.plain)
+        // After the intro closes: a little bounce so people find it.
+        .onChange(of: store.ringPulse) { _, _ in
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { bounce = true }
+            Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { bounce = false }
+            }
+        }
         .accessibilityLabel(Text("Level \(store.level)"))
         .accessibilityValue(Text("\(store.nextLevelXP - store.xp) XP to level \(store.level + 1)"))
     }
@@ -287,5 +297,195 @@ struct FamilyLevelUpView: View {
             withAnimation(.spring(response: 0.45, dampingFraction: 0.65)) { appeared = true }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
+    }
+}
+
+/// Intro to family levels, 3 steps, once per device (people updating and
+/// people who join later): the family has a level, everything counts, keep
+/// the streak going. Closing it bounces the Home ring.
+struct FamilyXPIntroView: View {
+    @ObservedObject private var store: FamilyXPStore = .shared
+    /// `true` when closed from the last step, `false` when skipped.
+    let onClose: (Bool) -> Void
+    @State private var page = 0
+    @State private var ringFill: CGFloat = 0
+    @State private var rowsShown = 0
+    @State private var daysFilled = 0
+
+    private let rows: [(icon: String, color: Color, text: LocalizedStringKey, xp: Int)] = [
+        ("checkmark.circle.fill", ALIColors.houseTasksAccent, "Do a task", 15),
+        ("cart.fill", ALIColors.shoppingAccent, "Buy a product", 2),
+        ("creditcard.fill", ALIColors.economiaAccent, "Add an expense", 5),
+        ("person.badge.plus", ALIColors.peopleAccent, "Someone joins the family", 100)
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Button { onClose(false) } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(ALIColors.mutedInk)
+                        .frame(width: 36, height: 36)
+                        .background(ALIColors.surfaceVariant)
+                        .clipShape(Circle())
+                }
+                .accessibilityLabel(Text("Skip"))
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+
+            TabView(selection: $page) {
+                levelPage.tag(0)
+                countsPage.tag(1)
+                streakPage.tag(2)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+
+            HStack(spacing: 8) {
+                ForEach(0..<3, id: \.self) { index in
+                    Capsule()
+                        .fill(index == page ? ALIColors.sun : ALIColors.outline)
+                        .frame(width: index == page ? 22 : 8, height: 8)
+                }
+            }
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: page)
+            .padding(.bottom, 20)
+
+            ALIPrimaryButton(text: page < 2 ? "Next" : "Let's go!", accent: ALIColors.sun) {
+                if page < 2 {
+                    withAnimation { page += 1 }
+                } else {
+                    onClose(true)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .background(ALIColors.background.ignoresSafeArea())
+        .onAppear { animate(page) }
+        .onChange(of: page) { _, new in animate(new) }
+        .trackScreen("family_xp_intro")
+    }
+
+    private func animate(_ page: Int) {
+        switch page {
+        case 0:
+            ringFill = 0
+            withAnimation(.easeOut(duration: 1.2).delay(0.2)) { ringFill = 0.7 }
+        case 1:
+            rowsShown = 0
+            for index in rows.indices {
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.75).delay(0.15 + Double(index) * 0.15)) {
+                    rowsShown = index + 1
+                }
+            }
+        default:
+            daysFilled = 0
+            for day in 0..<7 {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.6).delay(0.2 + Double(day) * 0.12)) {
+                    daysFilled = day + 1
+                }
+            }
+        }
+    }
+
+    private func introPage<Content: View>(@ViewBuilder _ art: () -> Content, title: LocalizedStringKey, text: Text) -> some View {
+        VStack(spacing: 22) {
+            Spacer(minLength: 0)
+            art()
+            VStack(spacing: 10) {
+                Text(title)
+                    .font(ALITypography.headlineLarge)
+                    .foregroundStyle(ALIColors.ink)
+                text
+                    .font(ALITypography.bodyLarge)
+                    .foregroundStyle(ALIColors.mutedInk)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 32)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var levelPage: some View {
+        introPage({
+            ZStack {
+                Circle()
+                    .stroke(ALIColors.surfaceVariant, lineWidth: 12)
+                Circle()
+                    .trim(from: 0, to: ringFill)
+                    .stroke(ALIColors.sun, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                FamilyLevelBadge(level: store.level, size: 112)
+            }
+            .frame(width: 168, height: 168)
+        }, title: "Your family now has a level", text: Text("Every action in Aliaro earns XP for the whole family."))
+    }
+
+    private var countsPage: some View {
+        introPage({
+            VStack(spacing: 10) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    HStack(spacing: 12) {
+                        Image(systemName: row.icon)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(ALIColors.onAccent)
+                            .frame(width: 36, height: 36)
+                            .background(row.color)
+                            .clipShape(Circle())
+                        Text(row.text)
+                            .font(ALITypography.bodyLarge)
+                            .foregroundStyle(ALIColors.ink)
+                        Spacer()
+                        Text("+\(row.xp) XP")
+                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                            .foregroundStyle(ALIColors.onAccent)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(ALIColors.sun)
+                            .clipShape(Capsule())
+                    }
+                    .padding(12)
+                    .background(ALIColors.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(ALIColors.outline, lineWidth: 1))
+                    .opacity(rowsShown > index ? 1 : 0)
+                    .offset(x: rowsShown > index ? 0 : 40)
+                }
+            }
+            .padding(.horizontal, 24)
+        }, title: "Everything counts", text: Text("Every action in Aliaro earns XP for the whole family."))
+    }
+
+    private var streakPage: some View {
+        let first = String(localized: FamilyLevel.titles.first!.title)
+        let last = String(localized: FamilyLevel.titles.last!.title)
+        return introPage({
+            VStack(spacing: 18) {
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 56))
+                    .foregroundStyle(ALIColors.primary)
+                    .scaleEffect(daysFilled == 7 ? 1.1 : 1)
+                HStack(spacing: 8) {
+                    ForEach(0..<7, id: \.self) { day in
+                        ZStack {
+                            Circle()
+                                .fill(daysFilled > day ? ALIColors.success : ALIColors.surfaceVariant)
+                            if daysFilled > day {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 13, weight: .heavy))
+                                    .foregroundStyle(ALIColors.onAccent)
+                                    .transition(.scale)
+                            }
+                        }
+                        .frame(width: 32, height: 32)
+                        .scaleEffect(daysFilled > day ? 1 : 0.85)
+                    }
+                }
+            }
+        }, title: "Keep the streak going",
+           text: Text("Every day someone does something, the streak grows. 7 days in a row: +50 XP.") + Text(verbatim: "\n\n") + Text("From “\(first)” to “\(last)”."))
     }
 }

@@ -90,6 +90,11 @@ struct DebugMenuSheet: View {
                                 ForceUpdate.shared.debugPreview = true
                             }
 
+                            ALISecondaryButton(text: "Show family levels intro") {
+                                dismiss()
+                                FamilyXPStore.shared.debugShowIntro()
+                            }
+
                             ALISecondaryButton(text: "Show rating dialog") {
                                 dismiss()
                                 ReviewPrompt.shared.debugRequestNow()

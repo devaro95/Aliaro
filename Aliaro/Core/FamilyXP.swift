@@ -61,6 +61,10 @@ final class FamilyXPStore: ObservableObject {
     @Published var toastXP: Int?
     /// Level reached that this device hasn't celebrated yet.
     @Published var pendingCelebration: Int?
+    /// The 3-step intro to family levels (once per device).
+    @Published var showIntro = false
+    /// Bumped when the intro closes: the Home ring does a little bounce.
+    @Published private(set) var ringPulse = 0
 
     var level: Int { FamilyLevel.level(for: xp) }
     var title: LocalizedStringResource { FamilyLevel.title(for: level) }
@@ -197,6 +201,33 @@ final class FamilyXPStore: ObservableObject {
             return
         }
         if current > celebrated { pendingCelebration = current }
+    }
+
+    // MARK: Intro
+
+    private static let introSeenKey = "aliaro.xp.introSeen"
+
+    /// Main tabs on screen and nothing else over them: show the intro if this
+    /// device hasn't seen it (both people updating and people who join later).
+    func showIntroIfNeeded() {
+        guard !showIntro, !UserDefaults.standard.bool(forKey: Self.introSeenKey) else { return }
+        Track.event("family_xp_intro_shown")
+        showIntro = true
+    }
+
+    func finishIntro(completed: Bool) {
+        UserDefaults.standard.set(true, forKey: Self.introSeenKey)
+        Track.event("family_xp_intro_closed", ["completed": completed])
+        showIntro = false
+        ringPulse += 1
+    }
+
+    /// Debug menu: show it again.
+    func debugShowIntro() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            showIntro = true
+        }
     }
 
     func markCelebrated() {

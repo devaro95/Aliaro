@@ -131,7 +131,7 @@ struct MainTabContainer: View {
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: xpStore.toastXP)
         .overlay {
-            if let level = xpStore.pendingCelebration {
+            if let level = xpStore.pendingCelebration, !xpStore.showIntro {
                 FamilyLevelUpView(level: level) {
                     withAnimation { xpStore.markCelebrated() }
                 }
@@ -165,6 +165,15 @@ struct MainTabContainer: View {
                 "visible_tabs": AppTab.visibleFeatures(excluding: familySession.disabledTabs).count,
             ])
         }
+        // Family levels intro: once, when nothing else (onboarding invite or paywall) is on screen.
+        .task {
+            try? await Task.sleep(for: .milliseconds(1200))
+            showXPIntroIfFree()
+        }
+        .onChange(of: familyService.showsOnboardingPaywall) { _, shown in if !shown { showXPIntroIfFree() } }
+        .fullScreenCover(isPresented: $xpStore.showIntro) {
+            FamilyXPIntroView { completed in xpStore.finishIntro(completed: completed) }
+        }
         .onChange(of: scenePhase) { oldPhase, newPhase in
             // Back from the background: catch up on changes missed while suspended.
             guard oldPhase == .background, newPhase != .background,
@@ -188,6 +197,11 @@ struct MainTabContainer: View {
                 await familyService.startSettingsSync(familyID: familyID)
             }
         }
+    }
+
+    private func showXPIntroIfFree() {
+        guard familySession.familyID != nil, !familyService.showsOnboardingInvite, !familyService.showsOnboardingPaywall else { return }
+        xpStore.showIntroIfNeeded()
     }
 
     @ViewBuilder
