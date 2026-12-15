@@ -95,6 +95,11 @@ struct DebugMenuSheet: View {
                                 FamilyXPStore.shared.debugShowLevelUp()
                             }
 
+                            ALISecondaryButton(text: "Show XP summary for the past") {
+                                dismiss()
+                                FamilyXPStore.shared.debugShowRetroSummary()
+                            }
+
                             ALISecondaryButton(
                                 text: premium.debugUnlockAll ? "Lock premium again" : "Unlock all premium (until restart)"
                             ) {

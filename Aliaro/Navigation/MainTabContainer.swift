@@ -131,13 +131,24 @@ struct MainTabContainer: View {
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: xpStore.toastXP)
         .overlay {
-            if let level = xpStore.pendingCelebration, !xpStore.showIntro {
+            if let level = xpStore.pendingCelebration, !xpStore.showIntro, xpStore.retroSummary == nil {
                 FamilyLevelUpView(level: level) {
                     withAnimation { xpStore.markCelebrated() }
                 }
                 .transition(.opacity)
             }
         }
+        // XP for what the family had already done: after the intro, once per device.
+        .overlay {
+            if let summary = xpStore.retroSummary, !xpStore.showIntro, xpStore.introSeen,
+               !familyService.showsOnboardingInvite, !familyService.showsOnboardingPaywall {
+                FamilyXPRetroView(summary: summary) {
+                    withAnimation { xpStore.finishRetroSummary() }
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: xpStore.retroSummary)
         .ignoresSafeArea(.keyboard)
         .onReceive(PushNotificationManager.shared.$pendingTab.compactMap { $0 }) { tab in
             PushNotificationManager.shared.pendingTab = nil
