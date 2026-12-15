@@ -378,8 +378,8 @@ final class FamilyService: ObservableObject {
     }
 
     /// Same as above, resolving by the 6-character short code instead of the QR token.
-    /// Sends the device id too: the server uses it to rate-limit repeated
-    /// wrong guesses (brute-forcing a short code) from the same device.
+    /// The server rate-limits code attempts per account and per IP (against
+    /// brute-forcing a short code); the device id is no longer used for that.
     func inviteInfo(code: String) async throws -> String {
         struct Body: Encodable { let code: String; let deviceId: String }
         struct Response: Decodable { let familyName: String }
