@@ -6266,6 +6266,22 @@
         }
       }
     },
+    "Everything you've done counts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything you've done counts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo lo que habéis hecho cuenta"
+          }
+        }
+      }
+    },
     "Expense" : {
       "localizations" : {
         "en" : {
@@ -16030,6 +16046,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tus gastos"
+          }
+        }
+      }
+    },
+    "Your family earns XP for what you had already done in Aliaro." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your family earns XP for what you had already done in Aliaro."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuestra familia gana XP por todo lo que ya habíais hecho en Aliaro."
           }
         }
       }

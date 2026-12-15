@@ -50,6 +50,11 @@ enum FamilyXPRules {
         let actions: [(key: String, label: LocalizedStringResource)]
     }
 
+    /// Text of an action (`xp_rules.action`), nil if the catalog doesn't have it.
+    static func label(for action: String) -> LocalizedStringResource? {
+        sections.lazy.flatMap(\.actions).first(where: { $0.key == action })?.label
+    }
+
     static let sections: [Section] = [
         Section(title: "Shopping", actions: [
             ("add_item", "Add a product to the list"),
@@ -148,8 +153,30 @@ final class FamilyXPStore: ObservableObject {
     @Published var pendingCelebration: Int?
     /// The 3-step intro to family levels (once per device).
     @Published var showIntro = false
+    /// XP earned for what the family had already done before levels existed
+    /// (server backfill), shown once per device as a summary that climbs
+    /// level by level.
+    @Published var retroSummary: RetroSummary?
     /// Bumped when the intro closes: the Home ring does a little bounce.
     @Published private(set) var ringPulse = 0
+
+    struct RetroSummary: Decodable, Equatable {
+        struct Action: Decodable, Equatable, Identifiable {
+            let action: String
+            let count: Int
+            let xp: Int
+            var id: String { action }
+        }
+        /// Family XP now and XP given for the past (`retro_xp`).
+        let xp: Int
+        let retroXP: Int
+        let actions: [Action]
+
+        enum CodingKeys: String, CodingKey { case xp, retroXP = "retro_xp", actions }
+
+        /// XP before the backfill: where the climb starts.
+        var startXP: Int { max(0, xp - retroXP) }
+    }
 
     var level: Int { FamilyLevel.level(for: xp) }
     var title: LocalizedStringResource { FamilyLevel.title(for: level) }
@@ -189,6 +216,7 @@ final class FamilyXPStore: ObservableObject {
     }()
 
     private func celebratedKey(_ familyID: UUID) -> String { "aliaro.xp.celebratedLevel.\(familyID.uuidString)" }
+    private func retroSeenKey(_ familyID: UUID) -> String { "aliaro.xp.retroSeen.\(familyID.uuidString)" }
 
     // MARK: Loading
 
@@ -209,9 +237,65 @@ final class FamilyXPStore: ObservableObject {
             streak = summary.streak ?? 0
             days = summary.days ?? []
             isLoaded = true
+            await loadRetroSummaryIfNeeded(familyID: familyID)
             checkLevelUp()
         } catch {
             // Best effort: keep the last known values.
+        }
+    }
+
+    // MARK: Retroactive XP
+
+    private func loadRetroSummaryIfNeeded(familyID: UUID) async {
+        guard retroSummary == nil, !UserDefaults.standard.bool(forKey: retroSeenKey(familyID)) else { return }
+        struct Params: Encodable { let p_family: UUID }
+        do {
+            let summary: RetroSummary = try await supabase
+                .rpc("family_xp_retro_summary", params: Params(p_family: familyID))
+                .execute()
+                .value
+            if summary.retroXP > 0, !summary.actions.isEmpty {
+                retroSummary = summary
+            } else {
+                // Nothing from the past: never ask again on this device.
+                UserDefaults.standard.set(true, forKey: retroSeenKey(familyID))
+            }
+        } catch {
+            // Try again on the next refresh.
+        }
+    }
+
+    /// Summary closed: seen on this device, and the levels it climbed count as
+    /// celebrated (no second celebration for the same jump).
+    func finishRetroSummary() {
+        if let familyID {
+            UserDefaults.standard.set(true, forKey: retroSeenKey(familyID))
+            UserDefaults.standard.set(level, forKey: celebratedKey(familyID))
+            Track.event("family_xp_retro_closed", ["level": level])
+        }
+        retroSummary = nil
+        pendingCelebration = nil
+        ringPulse += 1
+    }
+
+    /// Debug menu: show the summary again (from the server, or a sample).
+    func debugShowRetroSummary() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            if let familyID {
+                UserDefaults.standard.set(false, forKey: retroSeenKey(familyID))
+                await loadRetroSummaryIfNeeded(familyID: familyID)
+            }
+            if retroSummary == nil {
+                retroSummary = RetroSummary(xp: 700, retroXP: 700, actions: [
+                    .init(action: "task_done", count: 18, xp: 270),
+                    .init(action: "member_joined", count: 2, xp: 200),
+                    .init(action: "add_expense", count: 16, xp: 80),
+                    .init(action: "buy_item", count: 35, xp: 70),
+                    .init(action: "add_item", count: 45, xp: 45),
+                    .init(action: "create_event", count: 7, xp: 35)
+                ])
+            }
         }
     }
 
@@ -278,6 +362,8 @@ final class FamilyXPStore: ObservableObject {
 
     private func checkLevelUp() {
         guard isLoaded, let familyID else { return }
+        // The retroactive summary shows the climb itself.
+        if retroSummary != nil { return }
         let key = celebratedKey(familyID)
         let current = level
         guard let celebrated = UserDefaults.standard.object(forKey: key) as? Int else {
@@ -291,6 +377,9 @@ final class FamilyXPStore: ObservableObject {
     // MARK: Intro
 
     private static let introSeenKey = "aliaro.xp.introSeen"
+
+    /// The intro was already shown on this device (the retroactive summary waits for it).
+    var introSeen: Bool { UserDefaults.standard.bool(forKey: Self.introSeenKey) }
 
     /// Main tabs on screen and nothing else over them: show the intro if this
     /// device hasn't seen it (both people updating and people who join later).

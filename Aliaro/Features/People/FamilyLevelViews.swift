@@ -646,3 +646,246 @@ struct FamilyXPIntroView: View {
            text: Text("Every day someone does something, the streak grows. 7 days in a row: +50 XP.") + Text(verbatim: "\n\n") + Text("From “\(first)” to “\(last)”."))
     }
 }
+
+/// XP for what the family had already done before levels existed: the badge
+/// climbs from the level before to the current one (every level takes the same
+/// time, with a pop and a haptic each), the XP counts up and the reasons come
+/// in one by one, biggest first. Once per device; ends with confetti.
+struct FamilyXPRetroView: View {
+    let summary: FamilyXPStore.RetroSummary
+    let onClose: () -> Void
+
+    @State private var shownXP: Int
+    @State private var shownLevel: Int
+    @State private var rowsShown = 0
+    @State private var pop = false
+    @State private var flash = false
+    @State private var burst = false
+    @State private var confettiFaded = false
+    @State private var finished = false
+    @State private var pieces = ConfettiPiece.make(count: 32)
+
+    private let badgeSize: CGFloat = 116
+
+    /// Only actions with a text in the catalog (biggest XP first, from the server).
+    private var rows: [(action: FamilyXPStore.RetroSummary.Action, label: LocalizedStringResource)] {
+        summary.actions.compactMap { action in FamilyXPRules.label(for: action.action).map { (action, $0) } }
+    }
+
+    init(summary: FamilyXPStore.RetroSummary, onClose: @escaping () -> Void) {
+        self.summary = summary
+        self.onClose = onClose
+        _shownXP = State(initialValue: summary.startXP)
+        _shownLevel = State(initialValue: FamilyLevel.level(for: summary.startXP))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Button(action: close) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(ALIColors.mutedInk)
+                        .frame(width: 36, height: 36)
+                        .background(ALIColors.surfaceVariant)
+                        .clipShape(Circle())
+                }
+                .accessibilityLabel(Text("Skip"))
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+
+            VStack(spacing: 6) {
+                Text("Everything you've done counts")
+                    .font(ALITypography.headlineLarge)
+                    .foregroundStyle(ALIColors.ink)
+                Text("Your family earns XP for what you had already done in Aliaro.")
+                    .font(ALITypography.bodyLarge)
+                    .foregroundStyle(ALIColors.mutedInk)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 32)
+
+            badge
+                .padding(.top, 18)
+
+            VStack(spacing: 4) {
+                Text(FamilyLevel.title(for: shownLevel))
+                    .font(ALITypography.titleLarge)
+                    .foregroundStyle(ALIColors.ink)
+                    // A new title pops in when the climb reaches it.
+                    .id(FamilyLevel.titles.lastIndex(where: { shownLevel >= $0.from }) ?? 0)
+                    .transition(.scale.combined(with: .opacity))
+                Text("+\(shownXP - summary.startXP) XP")
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(ALIColors.mutedInk)
+            }
+            .padding(.top, 4)
+
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach(Array(rows.enumerated()), id: \.element.action.id) { index, row in
+                        reasonRow(row.action, label: row.label)
+                            .opacity(rowsShown > index ? 1 : 0)
+                            .offset(y: rowsShown > index ? 0 : 16)
+                    }
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+            }
+            .scrollIndicators(.hidden)
+
+            ALIPrimaryButton(text: finished ? "Great!" : "Skip", accent: ALIColors.sun) {
+                if finished { close() } else { finish() }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .background(ALIColors.background.ignoresSafeArea())
+        .trackScreen("family_xp_retro")
+        .task { await play() }
+    }
+
+    private var badge: some View {
+        let start = FamilyLevel.xpToReach(shownLevel)
+        let span = Double(FamilyLevel.xpToReach(shownLevel + 1) - start)
+        let fill = CGFloat(Double(shownXP - start) / span)
+        return ZStack {
+            ForEach(pieces) { piece in
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(piece.color)
+                    .frame(width: piece.width, height: piece.width * 1.8)
+                    .rotationEffect(.degrees(burst ? piece.spin : 0))
+                    .offset(burst ? piece.target : .zero)
+                    .scaleEffect(burst ? 1 : 0.2)
+                    .opacity(burst && !confettiFaded ? 1 : 0)
+            }
+            Circle()
+                .stroke(ALIColors.sun, lineWidth: 6)
+                .frame(width: badgeSize + 26, height: badgeSize + 26)
+                .scaleEffect(flash ? 1.6 : 1)
+                .opacity(flash ? 0 : (pop ? 0.9 : 0))
+            Circle()
+                .stroke(ALIColors.surfaceVariant, lineWidth: 8)
+                .frame(width: badgeSize + 26, height: badgeSize + 26)
+            Circle()
+                .trim(from: 0, to: min(1, max(0, fill)))
+                .stroke(ALIColors.sun, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: badgeSize + 26, height: badgeSize + 26)
+            ZStack {
+                Circle().fill(ALIColors.sun)
+                Circle().stroke(ALIColors.onAccent.opacity(0.12), lineWidth: 3)
+                Text("\(shownLevel)")
+                    .font(.system(size: badgeSize * 0.42, weight: .black, design: .rounded))
+                    .foregroundStyle(ALIColors.onAccent)
+                    .contentTransition(.numericText(value: Double(shownLevel)))
+            }
+            .frame(width: badgeSize, height: badgeSize)
+            .scaleEffect(pop ? 1.12 : 1)
+        }
+        .frame(width: badgeSize + 44, height: badgeSize + 44)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Level \(shownLevel)"))
+    }
+
+    private func reasonRow(_ action: FamilyXPStore.RetroSummary.Action, label: LocalizedStringResource) -> some View {
+        HStack(spacing: 12) {
+            Text(label)
+                .font(ALITypography.bodyLarge)
+                .foregroundStyle(ALIColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Text(verbatim: "×\(action.count)")
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(ALIColors.mutedInk)
+            Text("+\(action.xp) XP")
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(ALIColors.onAccent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(ALIColors.sun)
+                .clipShape(Capsule())
+        }
+        .padding(12)
+        .background(ALIColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(ALIColors.outline, lineWidth: 1))
+    }
+
+    /// Level as a decimal (level + progress towards the next one), so the
+    /// climb gives every level the same time.
+    private static func levelPosition(_ xp: Int) -> Double {
+        let level = FamilyLevel.level(for: xp)
+        let start = FamilyLevel.xpToReach(level)
+        return Double(level) + Double(xp - start) / Double(FamilyLevel.xpToReach(level + 1) - start)
+    }
+
+    private static func xp(atPosition position: Double) -> Int {
+        let level = Int(position)
+        let start = FamilyLevel.xpToReach(level)
+        return start + Int((position - Double(level)) * Double(FamilyLevel.xpToReach(level + 1) - start))
+    }
+
+    private func play() async {
+        Track.event("family_xp_retro_shown", ["retro_xp": summary.retroXP, "level": FamilyLevel.level(for: summary.xp)])
+        let from = Self.levelPosition(summary.startXP)
+        let to = Self.levelPosition(summary.xp)
+        let duration = min(7.0, max(2.5, 1.2 + (to - from) * 0.75))
+        try? await Task.sleep(for: .milliseconds(500))
+        guard !finished else { return }
+        // Reasons come in over the first 80% of the climb.
+        let rowCount = rows.count
+        for index in 0..<rowCount {
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.8).delay(Double(index) * duration * 0.8 / Double(max(1, rowCount)))) {
+                rowsShown = max(rowsShown, index + 1)
+            }
+        }
+        let begin = Date.now
+        while !finished, !Task.isCancelled {
+            let t = min(1, Date.now.timeIntervalSince(begin) / duration)
+            let eased = t * t * (3 - 2 * t)
+            show(xp: t >= 1 ? summary.xp : Self.xp(atPosition: from + (to - from) * eased))
+            if t >= 1 { break }
+            try? await Task.sleep(for: .milliseconds(16))
+        }
+        if !finished { finish() }
+    }
+
+    private func show(xp: Int) {
+        shownXP = xp
+        let level = FamilyLevel.level(for: xp)
+        guard level > shownLevel else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) {
+            shownLevel = level
+            pop = true
+        }
+        withAnimation(.easeOut(duration: 0.6)) { flash = true }
+        Task {
+            try? await Task.sleep(for: .milliseconds(180))
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { pop = false }
+            // Ready for the next level's flash (invisible while not popping).
+            try? await Task.sleep(for: .milliseconds(420))
+            flash = false
+        }
+    }
+
+    /// End of the climb (or Skip): final numbers, every reason and confetti.
+    private func finish() {
+        guard !finished else { return }
+        finished = true
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) {
+            shownXP = summary.xp
+            shownLevel = FamilyLevel.level(for: summary.xp)
+            rowsShown = rows.count
+        }
+        withAnimation(.easeOut(duration: 1.1)) { burst = true }
+        withAnimation(.easeIn(duration: 0.6).delay(0.9)) { confettiFaded = true }
+    }
+
+    private func close() { onClose() }
+}
