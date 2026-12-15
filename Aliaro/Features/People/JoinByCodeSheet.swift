@@ -29,7 +29,7 @@ struct JoinByCodeSheet: View {
                     .font(ALITypography.headlineMedium)
                     .foregroundStyle(ALIColors.ink)
 
-                Text("Type in the 6-character code someone in your family shared with you. It expires 15 minutes after being generated.")
+                Text("Type in the 6-character code someone in your family shared with you. It expires 24 hours after being generated.")
                     .font(ALITypography.bodyMedium)
                     .foregroundStyle(ALIColors.mutedInk)
                     .multilineTextAlignment(.center)
