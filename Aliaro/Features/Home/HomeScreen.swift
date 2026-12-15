@@ -716,7 +716,7 @@ struct HomeScreen: View {
             if count == 0 { return String(localized: "No events this week") }
             return count == 1 ? String(localized: "1 event this week") : String(localized: "\(count) events this week")
         case .reminders:
-            let count = reminders.filter { $0.fireDate >= .now }.count
+            let count = reminders.filter { !$0.isDone && $0.fireDate >= .now }.count
             if count == 0 { return String(localized: "No upcoming reminders") }
             return count == 1 ? String(localized: "1 upcoming") : String(localized: "\(count) upcoming")
         case .economia:
@@ -840,7 +840,7 @@ struct HomeScreen: View {
     }
 
     private var remindersSummary: HomeSummary? {
-        guard let next = reminders.first(where: { $0.fireDate >= .now }) else { return nil }
+        guard let next = reminders.first(where: { !$0.isDone && $0.fireDate >= .now }) else { return nil }
         let detail = "\(dayLabel(for: next.fireDate)) · \(next.fireDate.formatted(date: .omitted, time: .shortened))"
         return HomeSummary(tab: .reminders, headline: next.title, detail: detail)
     }

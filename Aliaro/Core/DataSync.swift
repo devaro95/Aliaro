@@ -244,6 +244,40 @@ struct RemoteReminder: FamilySynced {
     var notified_offsets: [Int]
     var created_by: UUID?
     var created_by_name: String?
+    /// Optional so rows decode before the column exists in an environment.
+    var is_done: Bool?
+    var done_at: Date?
+    /// daily | weekly | monthly | yearly, or null (does not repeat).
+    var repeat_rule: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, family_id, title, note, fire_date, notify_everyone, recipient_ids,
+             advance_notice_seconds, notification_id, created_at, notified_offsets,
+             created_by, created_by_name, is_done, done_at, repeat_rule
+    }
+
+    /// Explicit nulls for the clearable columns: the synthesized encoder
+    /// omits nil, so an upsert would keep the old value (e.g. turning
+    /// repetition off would not clear `repeat_rule`).
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(family_id, forKey: .family_id)
+        try c.encode(title, forKey: .title)
+        try c.encode(note, forKey: .note)
+        try c.encode(fire_date, forKey: .fire_date)
+        try c.encode(notify_everyone, forKey: .notify_everyone)
+        try c.encode(recipient_ids, forKey: .recipient_ids)
+        try c.encode(advance_notice_seconds, forKey: .advance_notice_seconds)
+        try c.encode(notification_id, forKey: .notification_id)
+        try c.encode(created_at, forKey: .created_at)
+        try c.encode(notified_offsets, forKey: .notified_offsets)
+        try c.encodeIfPresent(created_by, forKey: .created_by)
+        try c.encodeIfPresent(created_by_name, forKey: .created_by_name)
+        try c.encodeIfPresent(is_done, forKey: .is_done)
+        try c.encode(done_at, forKey: .done_at)
+        try c.encode(repeat_rule, forKey: .repeat_rule)
+    }
 }
 
 struct RemoteBoardNote: FamilySynced {
@@ -1352,13 +1386,18 @@ final class AppDataSyncCoordinator: ObservableObject {
             existing.notificationID = remote.notification_id
             existing.createdByID = remote.created_by
             existing.createdByName = remote.created_by_name
+            existing.isDone = remote.is_done ?? false
+            existing.doneAt = remote.done_at
+            existing.repeatRule = remote.repeat_rule
         } else {
             modelContext.insert(Reminder(
                 id: remote.id, title: remote.title, note: remote.note, fireDate: remote.fire_date,
                 notifyEveryone: remote.notify_everyone, recipientIDs: remote.recipient_ids,
                 advanceNoticeSeconds: remote.advance_notice_seconds,
                 notificationID: remote.notification_id, createdAt: remote.created_at,
-                createdByID: remote.created_by, createdByName: remote.created_by_name
+                createdByID: remote.created_by, createdByName: remote.created_by_name,
+                isDone: remote.is_done ?? false, doneAt: remote.done_at,
+                repeatRule: remote.repeat_rule
             ))
         }
         refreshWidgetSnapshot()
@@ -1373,9 +1412,30 @@ final class AppDataSyncCoordinator: ObservableObject {
             // Reset on every save: an edited reminder (e.g. the time is
             // changed) should notify again even if it had already notified before.
             notified_offsets: [],
-            created_by: reminder.createdByID, created_by_name: reminder.createdByName
+            created_by: reminder.createdByID, created_by_name: reminder.createdByName,
+            is_done: reminder.isDone, done_at: reminder.doneAt,
+            repeat_rule: reminder.repeatRule
         )
         Task { try? await reminders.push(record) }
+        refreshWidgetSnapshot()
+    }
+
+    /// Marks a reminder as done / pending. Only updates `is_done` and
+    /// `done_at` (not a full upsert) so `notified_offsets` is kept and
+    /// un-marking it doesn't resend alerts that already went out.
+    func setReminderDone(_ reminder: Reminder) {
+        struct DonePatch: Encodable, Sendable {
+            let is_done: Bool
+            let done_at: Date?
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: CodingKeys.self)
+                try c.encode(is_done, forKey: .is_done)
+                try c.encode(done_at, forKey: .done_at) // explicit null when un-marked
+            }
+            enum CodingKeys: String, CodingKey { case is_done, done_at }
+        }
+        let patch = DonePatch(is_done: reminder.isDone, done_at: reminder.doneAt)
+        Task { try? await reminders.update(id: reminder.id, values: patch) }
         refreshWidgetSnapshot()
     }
 

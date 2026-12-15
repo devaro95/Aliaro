@@ -75,7 +75,8 @@ enum FamilyXPRules {
             ("create_event", "Create a calendar event")
         ]),
         Section(title: "Reminders", actions: [
-            ("create_reminder", "Create a reminder")
+            ("create_reminder", "Create a reminder"),
+            ("reminder_done", "Mark a reminder as done")
         ]),
         Section(title: "Finances", actions: [
             ("add_expense", "Add an expense or income"),

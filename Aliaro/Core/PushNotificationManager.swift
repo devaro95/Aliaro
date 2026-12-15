@@ -91,6 +91,10 @@ extension PushNotificationManager: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        if response.actionIdentifier == Self.snoozeActionID {
+            Self.snooze(response.notification, completion: completionHandler)
+            return
+        }
         Track.event("push_opened", ["kind": Self.kind(of: response.notification)])
         let tabKey = response.notification.request.content.userInfo["tab"] as? String
         Task { @MainActor in
@@ -99,6 +103,57 @@ extension PushNotificationManager: UNUserNotificationCenterDelegate {
             }
         }
         completionHandler()
+    }
+
+    // MARK: Daily reminders summary: "Remind me in 1 hour"
+
+    /// Category the server sets (`aps.category`) on the daily reminders summary.
+    nonisolated static let remindersSummaryCategoryID = "REMINDERS_SUMMARY"
+    nonisolated static let snoozeActionID = "SNOOZE_1H"
+
+    /// Adds the summary category (with its snooze action) to whatever
+    /// categories are already registered — `setNotificationCategories`
+    /// replaces the whole set. Called at launch, including background
+    /// launches to handle an action.
+    nonisolated static func registerNotificationCategories() {
+        let center = UNUserNotificationCenter.current()
+        let snooze = UNNotificationAction(
+            identifier: snoozeActionID,
+            title: String(localized: "Remind me in 1 hour"),
+            options: []
+        )
+        let summary = UNNotificationCategory(
+            identifier: remindersSummaryCategoryID,
+            actions: [snooze],
+            intentIdentifiers: [],
+            options: []
+        )
+        center.getNotificationCategories { existing in
+            var categories = existing.filter { $0.identifier != remindersSummaryCategoryID }
+            categories.insert(summary)
+            center.setNotificationCategories(categories)
+        }
+    }
+
+    /// Shows the same notification again in 1 hour (local), keeping its
+    /// category so it can be snoozed again. Doesn't open the app.
+    nonisolated private static func snooze(_ notification: UNNotification, completion: @escaping () -> Void) {
+        Track.event("reminders_summary_snooze")
+        let original = notification.request.content
+        let content = UNMutableNotificationContent()
+        content.title = original.title
+        content.subtitle = original.subtitle
+        content.body = original.body
+        content.userInfo = original.userInfo
+        content.sound = original.sound ?? .default
+        content.categoryIdentifier = original.categoryIdentifier.isEmpty
+            ? remindersSummaryCategoryID : original.categoryIdentifier
+        let request = UNNotificationRequest(
+            identifier: "reminders-summary-snooze-\(UUID().uuidString)",
+            content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)
+        )
+        UNUserNotificationCenter.current().add(request) { _ in completion() }
     }
 
     /// Local reminder vs remote push, plus whatever `type` the payload carries.
@@ -122,6 +177,8 @@ final class AliaroAppDelegate: NSObject, UIApplicationDelegate {
         // So taps on notifications are tracked from the very first launch
         // (not only after the onboarding permission prompt set it).
         UNUserNotificationCenter.current().delegate = PushNotificationManager.shared
+        // Actions on notifications (snooze on the daily reminders summary).
+        PushNotificationManager.registerNotificationCategories()
         return true
     }
 

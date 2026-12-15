@@ -8343,6 +8343,22 @@
         }
       }
     },
+    "Mark a reminder as done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark a reminder as done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcar un recordatorio como hecho"
+          }
+        }
+      }
+    },
     "Mark a task as done" : {
       "localizations" : {
         "en" : {
@@ -11491,6 +11507,16 @@
         }
       }
     },
+    "Remind me in 1 hour" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordar en 1 hora"
+          }
+        }
+      }
+    },
     "Reminder" : {
       "localizations" : {
         "en" : {
@@ -11529,6 +11555,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recordatorios que te añaden"
+          }
+        }
+      }
+    },
+    "Reminders summary" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen de recordatorios"
+          }
+        }
+      }
+    },
+    "Today's and overdue reminders, every day at 9:00" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los de hoy y los atrasados, cada día a las 9:00"
           }
         }
       }
