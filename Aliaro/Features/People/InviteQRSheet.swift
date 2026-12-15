@@ -38,7 +38,7 @@ struct InviteQRSheet: View {
                     .foregroundStyle(ALIColors.ink)
 
                 Text(isOnboarding
-                     ? "Your group is ready. For the others to join, they need Aliaro: they can scan this QR code or type the code below in \"Join with a code\"."
+                     ? "Your group is ready. For the others to join, they need Aliaro: send them the invite link, or have them scan this QR code or type the code below in \"Join with a code\"."
                      : "Have the other person scan this code from Aliaro to join your family group.")
                     .font(ALITypography.bodyMedium)
                     .foregroundStyle(ALIColors.mutedInk)
@@ -101,6 +101,24 @@ struct InviteQRSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         }
                     }
+                }
+
+                // Same token as the QR (expires with it): opens Aliaro straight
+                // into joining, or the web page with the store link if not installed.
+                if let inviteToken {
+                    ShareLink(
+                        item: InviteLink.url(token: inviteToken),
+                        message: Text("Join my family group in Aliaro")
+                    ) {
+                        Label("Share invite link", systemImage: "square.and.arrow.up")
+                            .font(ALITypography.titleLarge)
+                            .foregroundStyle(ALIColors.familyAccent)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 48)
+                    }
+                    .simultaneousGesture(TapGesture().onEnded {
+                        Track.event("invite_link_shared", ["onboarding": isOnboarding])
+                    })
                 }
 
                 Spacer()

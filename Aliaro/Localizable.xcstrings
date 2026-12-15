@@ -59,6 +59,16 @@
         }
       }
     },
+    "Join my family group in Aliaro" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Únete a mi grupo familiar en Aliaro"
+          }
+        }
+      }
+    },
     "Start screen" : {
       "localizations" : {
         "en" : {
@@ -11630,7 +11640,6 @@
       }
     },
     "Share invite link" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -14792,12 +14801,13 @@
         }
       }
     },
-    "Your group is ready. For the others to join, they need Aliaro: they can scan this QR code or type the code below in \"Join with a code\"." : {
+
+    "Your group is ready. For the others to join, they need Aliaro: send them the invite link, or have them scan this QR code or type the code below in \"Join with a code\"." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu grupo está listo. Para que se unan los demás, necesitan Aliaro: pueden escanear este código QR o escribir el código de abajo en \"Unirse con un código\"."
+            "value" : "Tu grupo está listo. Para que se unan los demás, necesitan Aliaro: envíales el enlace de invitación, o que escaneen este código QR o escriban el código de abajo en \"Unirse con un código\"."
           }
         }
       }
