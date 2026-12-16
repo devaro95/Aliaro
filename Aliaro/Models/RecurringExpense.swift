@@ -19,6 +19,9 @@ final class RecurringExpense {
     var personID: UUID
     var personName: String
     var categoryIDs: [UUID]
+    /// Split copied into each expense it generates (see `Expense.splitMemberIDs`).
+    var splitMemberIDs: [UUID] = []
+    var splitAmounts: [Double] = []
     var intervalCount: Int
     /// Raw value of `FamilyEventRepeatUnit` ("day", "week", "month", "year").
     var intervalUnit: String
@@ -37,6 +40,8 @@ final class RecurringExpense {
         personID: UUID,
         personName: String,
         categoryIDs: [UUID] = [],
+        splitMemberIDs: [UUID] = [],
+        splitAmounts: [Double] = [],
         intervalCount: Int = 1,
         intervalUnit: String = FamilyEventRepeatUnit.month.rawValue,
         nextDate: Date,
@@ -50,6 +55,8 @@ final class RecurringExpense {
         self.personID = personID
         self.personName = personName
         self.categoryIDs = categoryIDs
+        self.splitMemberIDs = splitMemberIDs
+        self.splitAmounts = splitAmounts
         self.intervalCount = intervalCount
         self.intervalUnit = intervalUnit
         self.nextDate = Calendar.current.startOfDay(for: nextDate)
