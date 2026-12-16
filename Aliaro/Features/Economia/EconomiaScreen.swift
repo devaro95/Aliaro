@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// "Finances" tab: family group expenses and income, split equally
-/// among all its members. Shows the resulting balance (who owes
+/// "Finances" tab: family group expenses and income, split among
+/// its members (everyone, or whoever each one says). Shows the resulting balance (who owes
 /// whom), the transaction history (with search and date filter), and
 /// gives access to week/month/year statistics.
 struct EconomiaScreen: View {
@@ -35,8 +35,10 @@ struct EconomiaScreen: View {
         return (try? modelContext.fetch(descriptor)) ?? []
     }
     @EnvironmentObject private var familyService: FamilyService
+    @Query(sort: \RecurringExpense.nextDate) private var recurringExpenses: [RecurringExpense]
 
     @State private var showAddSheet = false
+    @State private var showRecurring = false
     /// One-time question to the admin: keep or hide the balance for everyone.
     @State private var showBalancePrompt = false
     @State private var balancePromptHandled = false
@@ -136,6 +138,10 @@ struct EconomiaScreen: View {
                     balancesCard
                 }
 
+                if !recurringExpenses.isEmpty {
+                    recurringCard
+                }
+
                 if !expenses.isEmpty || !reimbursements.isEmpty {
                     searchAndFilterBar
                 }
@@ -171,6 +177,9 @@ struct EconomiaScreen: View {
         }
         .sheet(isPresented: $showArchives) {
             ExpenseArchivesSheet()
+        }
+        .sheet(isPresented: $showRecurring) {
+            RecurringExpensesSheet()
         }
         .sheet(isPresented: $showWhatsNew, onDismiss: askAboutBalanceIfNeeded) {
             ALIWhatsNewSheet(
@@ -253,14 +262,18 @@ struct EconomiaScreen: View {
     /// and crash.
     private func rowData(for expenses: [Expense]) -> [ExpenseRowData] {
         let byID = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let memberNames = Dictionary(members.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         return expenses.map { expense in
             let cats = expense.categoryIDs.compactMap { byID[$0] }
+            // Only when it isn't split among everyone.
+            let splitNames = expense.splitMemberIDs.compactMap { memberNames[$0] }
             return ExpenseRowData(
                 id: expense.id,
                 name: expense.name,
                 amount: expense.amount,
                 isIncome: expense.isIncome,
                 personName: expense.personName,
+                splitNote: splitNames.isEmpty ? nil : String(localized: "Split: \(splitNames.joined(separator: ", "))"),
                 occurredAt: expense.occurredAt,
                 emoji: cats.first?.emoji ?? (expense.isIncome ? ALIIcon.coins : ALIIcon.receipt),
                 categoryNames: cats.map(\.displayName),
@@ -587,6 +600,44 @@ struct EconomiaScreen: View {
         .foregroundStyle(ALIColors.ink)
     }
 
+    /// Entry to the recurring expenses (subscriptions), only once there's one:
+    /// they're created from "New expense" → "Repeat automatically".
+    private var recurringCard: some View {
+        let active = recurringExpenses.filter { !$0.isPaused }
+        let next = active.first
+        return Button {
+            Track.event("finances_recurring_tap", ["count": recurringExpenses.count])
+            showRecurring = true
+        } label: {
+            ALICard {
+                HStack(spacing: 12) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(ALIColors.economiaAccent)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Recurring expenses")
+                            .font(ALITypography.bodyLarge)
+                            .foregroundStyle(ALIColors.ink)
+                        Text(next.map { String(localized: "Next: \($0.name), \($0.nextDate.formatted(.dateTime.day().month(.abbreviated)))") }
+                             ?? String(localized: "All paused"))
+                            .font(ALITypography.labelLarge)
+                            .foregroundStyle(ALIColors.mutedInk)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    Text("\(recurringExpenses.count)")
+                        .font(ALITypography.titleLarge)
+                        .foregroundStyle(ALIColors.mutedInk)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(ALIColors.mutedInk)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
     private var balancesCard: some View {
         // Alone in the family there's no balance, and the admin can hide it
         // for everyone: just the totals.
@@ -689,6 +740,8 @@ private struct ExpenseRowData: Identifiable {
     let amount: Double
     let isIncome: Bool
     let personName: String
+    /// "Split: Ana, Luis" when it isn't split among everyone.
+    let splitNote: String?
     let occurredAt: Date
     let emoji: String
     let categoryNames: [String]
@@ -870,7 +923,7 @@ private struct BalancePromptSheet: View {
                 Text("Show the balance between you?")
                     .font(ALITypography.titleLarge)
                     .foregroundStyle(ALIColors.ink)
-                Text("It splits expenses equally and works out who owes whom. If your family doesn't use it, you can hide it for everyone. You can change this in App features.")
+                Text("It splits expenses between members and works out who owes whom. If your family doesn't use it, you can hide it for everyone. You can change this in App features.")
                     .font(ALITypography.bodyMedium)
                     .foregroundStyle(ALIColors.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -966,6 +1019,12 @@ private struct ExpenseRow: View {
                     .font(ALITypography.labelLarge)
                     .foregroundStyle(ALIColors.mutedInk)
                     .lineLimit(1)
+                if let splitNote = row.splitNote {
+                    Text(splitNote)
+                        .font(ALITypography.labelLarge)
+                        .foregroundStyle(ALIColors.mutedInk)
+                        .lineLimit(2)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             .layoutPriority(1)

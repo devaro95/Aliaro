@@ -29,6 +29,15 @@ final class FamilyService: ObservableObject {
     /// simply keeps the defaults, editable later from People → App features.
     @Published private(set) var needsInitialSetup = false
 
+    /// True right after the creator finishes (or skips) `FamilySetupView`,
+    /// when the group has no Premium yet: `ContentView` then shows the
+    /// paywall once, on top of Home. In-memory on purpose — it's offered
+    /// only at that moment, never again on later launches.
+    @Published var showsOnboardingPaywall = false
+    /// Shown once, right after `FamilySetupView`: the QR + code to invite
+    /// the rest of the family. The onboarding paywall comes after it.
+    @Published var showsOnboardingInvite = false
+
     /// Minimum time the "creating your group" screen stays up, regardless
     /// of how fast the setup above actually finishes.
     private static let minimumCreatingDuration: Duration = .seconds(5)
@@ -118,7 +127,7 @@ final class FamilyService: ObservableObject {
         session.setMembership(familyID: response.familyId, memberID: response.memberId, familyName: response.familyName)
         session.setCurrency(response.currency ?? FamilyCurrency.defaultCode)
         session.setDisabledTabs([]) // a brand-new group starts with every tab on
-        WhatsNew.shared.markSeen() // new to the app: nothing "new" to show
+        _ = ALIShowOnce.consume(ALIShowOnce.financesCurrency) // new to the app: no Finances news
         PremiumManager.shared.syncFamilyPremiumStatus()
         upsertLocalMember(id: response.memberId, name: myName, isCurrentDevice: true, isCreator: true, modelContext: modelContext)
         // A newly created group has nothing to sync yet, but we start
@@ -154,6 +163,7 @@ final class FamilyService: ObservableObject {
         try await updateFamilySettings(disabledTabs: disabledTabs, startTab: session.startTab, favoriteTabs: favoriteTabs, currency: currency)
         // The currency was chosen here: no need to ask again in Finances.
         session.dismissCurrencyNotice()
+        showsOnboardingInvite = true
         needsInitialSetup = false
     }
 
@@ -161,7 +171,22 @@ final class FamilyService: ObservableObject {
     /// first 3 as favorites).
     func skipInitialSetup() {
         Track.event("family_initial_setup_skipped")
+        showsOnboardingInvite = true
         needsInitialSetup = false
+    }
+
+    /// Called when the onboarding invite sheet is dismissed: moves on to
+    /// the one-time paywall.
+    func finishOnboardingInvite() {
+        offerPremiumAfterSetup()
+    }
+
+    /// Queues the one-time paywall shown when landing on Home right after
+    /// creating a group, unless the group already has Premium.
+    private func offerPremiumAfterSetup() {
+        guard !session.isFamilyPremium, !PremiumManager.shared.subscriptions.isSubscribed else { return }
+        Track.setPaywallTrigger("onboarding")
+        showsOnboardingPaywall = true
     }
 
     private struct JoinFamilyResponse: Decodable {
@@ -238,7 +263,7 @@ final class FamilyService: ObservableObject {
         session.setMembership(familyID: response.familyId, memberID: response.memberId, familyName: response.familyName)
         PremiumManager.shared.syncFamilyPremiumStatus()
         upsertLocalMember(id: response.memberId, name: myName, isCurrentDevice: true, isCreator: false, modelContext: modelContext)
-        WhatsNew.shared.markSeen() // new to the app: nothing "new" to show
+        _ = ALIShowOnce.consume(ALIShowOnce.financesCurrency) // new to the app: no Finances news
         await refreshMembers(modelContext: modelContext)
         // Joining an existing group inherits its configuration, same as
         // menu/calendar/etc: fetch which tabs the admin already hid.
@@ -353,8 +378,8 @@ final class FamilyService: ObservableObject {
     }
 
     /// Same as above, resolving by the 6-character short code instead of the QR token.
-    /// Sends the device id too: the server uses it to rate-limit repeated
-    /// wrong guesses (brute-forcing a short code) from the same device.
+    /// The server rate-limits code attempts per account and per IP (against
+    /// brute-forcing a short code); the device id is no longer used for that.
     func inviteInfo(code: String) async throws -> String {
         struct Body: Encodable { let code: String; let deviceId: String }
         struct Response: Decodable { let familyName: String }
@@ -688,7 +713,7 @@ final class FamilyService: ObservableObject {
         wipe(FamilyMember.self); wipe(Dish.self); wipe(Recipe.self); wipe(MealPlanEntry.self)
         wipe(GroceryItem.self); wipe(ShoppingList.self); wipe(ShoppingListEntry.self)
         wipe(HouseTask.self); wipe(HouseTaskLog.self); wipe(FamilyEvent.self); wipe(EventCategory.self); wipe(Reminder.self)
-        wipe(BoardNote.self); wipe(Expense.self); wipe(ExpenseSettlement.self); wipe(ExpenseCategory.self); wipe(ExpenseArchive.self)
+        wipe(BoardNote.self); wipe(Expense.self); wipe(ExpenseSettlement.self); wipe(RecurringExpense.self); wipe(ExpenseCategory.self); wipe(ExpenseArchive.self)
         wipe(ActivityLogEntry.self); wipe(WifiNetwork.self); wipe(FamilyPlace.self); wipe(PlaceCustomCategory.self); wipe(VisitedCountry.self)
         do { try modelContext.save() } catch { print("clearAllLocalData save failed: \(error)") }
     }
@@ -735,6 +760,7 @@ final class FamilyService: ObservableObject {
         } catch {
             lastError = error.localizedDescription
         }
+        await FamilyXPStore.shared.refresh(familyID: familyID, memberID: session.memberID)
     }
 
     /// Admin-only: turns tabs on/off in the bottom bar for the whole
@@ -826,6 +852,7 @@ final class FamilyService: ObservableObject {
         let updates = newChannel.postgresChange(UpdateAction.self, schema: "public", table: "families", filter: "id=eq.\(familyID.uuidString)")
         await newChannel.subscribe()
         settingsChannel = newChannel
+        await FamilyXPStore.shared.startSync(familyID: familyID, memberID: session.memberID)
 
         settingsListenTask = Task { [weak self] in
             for await change in updates {
@@ -846,6 +873,7 @@ final class FamilyService: ObservableObject {
     }
 
     func stopSettingsSync() async {
+        await FamilyXPStore.shared.stopSync()
         settingsListenTask?.cancel()
         settingsListenTask = nil
         if let settingsChannel {

@@ -74,6 +74,15 @@ final class RemoteSync<Remote: FamilySynced> {
             .execute()
     }
 
+    /// Updates only some columns of an existing row (no upsert).
+    func update(id: UUID, values: some Encodable & Sendable) async throws {
+        try await supabase
+            .from(Remote.tableName)
+            .update(values)
+            .eq("id", value: id)
+            .execute()
+    }
+
     func remove(id: UUID) async throws {
         try await supabase
             .from(Remote.tableName)

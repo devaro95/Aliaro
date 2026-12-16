@@ -16,7 +16,7 @@ enum WidgetSnapshotWriter {
 
         let allReminders = (try? modelContext.fetch(FetchDescriptor<Reminder>())) ?? []
         let upcomingReminders = allReminders
-            .filter { $0.fireDate >= calendar.startOfDay(for: now) }
+            .filter { !$0.isDone && $0.fireDate >= calendar.startOfDay(for: now) }
             .sorted { $0.fireDate < $1.fireDate }
             .prefix(8)
             .map { WidgetReminderItem(id: $0.id, title: $0.title, fireDate: $0.fireDate, note: $0.note) }

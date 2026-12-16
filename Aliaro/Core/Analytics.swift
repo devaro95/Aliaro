@@ -112,6 +112,13 @@ enum Track {
         return true
     }
 
+    /// Sets the trigger of a paywall the app opens on its own (e.g.
+    /// "onboarding", right after creating a group), without logging
+    /// `premium_locked_tap` because nothing locked was tapped.
+    static func setPaywallTrigger(_ trigger: String) {
+        pendingPaywallTrigger = trigger
+    }
+
     // MARK: User identity / properties
 
     static func setUser(id: UUID?) {

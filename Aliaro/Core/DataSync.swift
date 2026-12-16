@@ -244,6 +244,40 @@ struct RemoteReminder: FamilySynced {
     var notified_offsets: [Int]
     var created_by: UUID?
     var created_by_name: String?
+    /// Optional so rows decode before the column exists in an environment.
+    var is_done: Bool?
+    var done_at: Date?
+    /// daily | weekly | monthly | yearly, or null (does not repeat).
+    var repeat_rule: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, family_id, title, note, fire_date, notify_everyone, recipient_ids,
+             advance_notice_seconds, notification_id, created_at, notified_offsets,
+             created_by, created_by_name, is_done, done_at, repeat_rule
+    }
+
+    /// Explicit nulls for the clearable columns: the synthesized encoder
+    /// omits nil, so an upsert would keep the old value (e.g. turning
+    /// repetition off would not clear `repeat_rule`).
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(family_id, forKey: .family_id)
+        try c.encode(title, forKey: .title)
+        try c.encode(note, forKey: .note)
+        try c.encode(fire_date, forKey: .fire_date)
+        try c.encode(notify_everyone, forKey: .notify_everyone)
+        try c.encode(recipient_ids, forKey: .recipient_ids)
+        try c.encode(advance_notice_seconds, forKey: .advance_notice_seconds)
+        try c.encode(notification_id, forKey: .notification_id)
+        try c.encode(created_at, forKey: .created_at)
+        try c.encode(notified_offsets, forKey: .notified_offsets)
+        try c.encodeIfPresent(created_by, forKey: .created_by)
+        try c.encodeIfPresent(created_by_name, forKey: .created_by_name)
+        try c.encodeIfPresent(is_done, forKey: .is_done)
+        try c.encode(done_at, forKey: .done_at)
+        try c.encode(repeat_rule, forKey: .repeat_rule)
+    }
 }
 
 struct RemoteBoardNote: FamilySynced {
@@ -281,6 +315,10 @@ struct RemoteExpense: FamilySynced {
     var person_id: UUID
     var person_name: String
     var category_ids: [UUID]
+    /// NULL or empty = split equally among everyone (see `Expense.splitMemberIDs`).
+    /// Always sent (empty to clear), so an edit can go back to "everyone".
+    var split_member_ids: [UUID]?
+    var split_amounts: [Double]?
     var occurred_at: Date
     var created_at: Date
 }
@@ -295,6 +333,28 @@ struct RemoteExpenseSettlement: FamilySynced {
     var to_name: String
     var amount: Double
     var occurred_at: Date
+    var created_at: Date
+}
+
+struct RemoteRecurringExpense: FamilySynced {
+    static let tableName = "recurring_expenses"
+    var id: UUID
+    var family_id: UUID
+    var name: String
+    var amount: Double
+    var person_id: UUID
+    var person_name: String
+    var category_ids: [UUID]
+    var split_member_ids: [UUID]?
+    var split_amounts: [Double]?
+    var interval_count: Int
+    var interval_unit: String
+    /// Postgres `date` ("yyyy-MM-dd"): a calendar day, kept as text so no time zone shifts it.
+    var next_date: String
+    var anchor_day: Int
+    var is_paused: Bool
+    var created_by: UUID?
+    var created_by_name: String?
     var created_at: Date
 }
 
@@ -418,6 +478,7 @@ final class AppDataSyncCoordinator: ObservableObject {
     private let categories = RemoteSync<RemoteCategory>()
     private let expenses = RemoteSync<RemoteExpense>()
     private let expenseSettlements = RemoteSync<RemoteExpenseSettlement>()
+    private let recurringExpenses = RemoteSync<RemoteRecurringExpense>()
     private let activityLogEntries = RemoteSync<RemoteActivityLogEntry>()
     private let expenseArchives = RemoteSync<RemoteExpenseArchive>()
     private let wifiNetworks = RemoteSync<RemoteWifiNetwork>()
@@ -464,6 +525,7 @@ final class AppDataSyncCoordinator: ObservableObject {
         await startCategories(familyID: familyID, modelContext: modelContext)
         await startExpenses(familyID: familyID, modelContext: modelContext)
         await startExpenseSettlements(familyID: familyID, modelContext: modelContext)
+        await startRecurringExpenses(familyID: familyID, modelContext: modelContext)
         await startActivityLogEntries(familyID: familyID, modelContext: modelContext)
         await startExpenseArchives(familyID: familyID, modelContext: modelContext)
         await startWifiNetworks(familyID: familyID, modelContext: modelContext)
@@ -1330,13 +1392,18 @@ final class AppDataSyncCoordinator: ObservableObject {
             existing.notificationID = remote.notification_id
             existing.createdByID = remote.created_by
             existing.createdByName = remote.created_by_name
+            existing.isDone = remote.is_done ?? false
+            existing.doneAt = remote.done_at
+            existing.repeatRule = remote.repeat_rule
         } else {
             modelContext.insert(Reminder(
                 id: remote.id, title: remote.title, note: remote.note, fireDate: remote.fire_date,
                 notifyEveryone: remote.notify_everyone, recipientIDs: remote.recipient_ids,
                 advanceNoticeSeconds: remote.advance_notice_seconds,
                 notificationID: remote.notification_id, createdAt: remote.created_at,
-                createdByID: remote.created_by, createdByName: remote.created_by_name
+                createdByID: remote.created_by, createdByName: remote.created_by_name,
+                isDone: remote.is_done ?? false, doneAt: remote.done_at,
+                repeatRule: remote.repeat_rule
             ))
         }
         refreshWidgetSnapshot()
@@ -1351,9 +1418,30 @@ final class AppDataSyncCoordinator: ObservableObject {
             // Reset on every save: an edited reminder (e.g. the time is
             // changed) should notify again even if it had already notified before.
             notified_offsets: [],
-            created_by: reminder.createdByID, created_by_name: reminder.createdByName
+            created_by: reminder.createdByID, created_by_name: reminder.createdByName,
+            is_done: reminder.isDone, done_at: reminder.doneAt,
+            repeat_rule: reminder.repeatRule
         )
         Task { try? await reminders.push(record) }
+        refreshWidgetSnapshot()
+    }
+
+    /// Marks a reminder as done / pending. Only updates `is_done` and
+    /// `done_at` (not a full upsert) so `notified_offsets` is kept and
+    /// un-marking it doesn't resend alerts that already went out.
+    func setReminderDone(_ reminder: Reminder) {
+        struct DonePatch: Encodable, Sendable {
+            let is_done: Bool
+            let done_at: Date?
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: CodingKeys.self)
+                try c.encode(is_done, forKey: .is_done)
+                try c.encode(done_at, forKey: .done_at) // explicit null when un-marked
+            }
+            enum CodingKeys: String, CodingKey { case is_done, done_at }
+        }
+        let patch = DonePatch(is_done: reminder.isDone, done_at: reminder.doneAt)
+        Task { try? await reminders.update(id: reminder.id, values: patch) }
         refreshWidgetSnapshot()
     }
 
@@ -1723,12 +1811,15 @@ final class AppDataSyncCoordinator: ObservableObject {
             existing.personID = remote.person_id
             existing.personName = remote.person_name
             existing.categoryIDs = remote.category_ids
+            existing.splitMemberIDs = remote.split_member_ids ?? []
+            existing.splitAmounts = remote.split_amounts ?? []
             existing.occurredAt = remote.occurred_at
         } else {
             modelContext.insert(Expense(
                 id: remote.id, name: remote.name, amount: remote.amount, isIncome: remote.is_income,
                 personID: remote.person_id, personName: remote.person_name,
                 categoryIDs: remote.category_ids,
+                splitMemberIDs: remote.split_member_ids ?? [], splitAmounts: remote.split_amounts ?? [],
                 occurredAt: remote.occurred_at, createdAt: remote.created_at
             ))
         }
@@ -1739,6 +1830,7 @@ final class AppDataSyncCoordinator: ObservableObject {
             id: expense.id, family_id: familyID, name: expense.name, amount: expense.amount,
             is_income: expense.isIncome, person_id: expense.personID, person_name: expense.personName,
             category_ids: expense.categoryIDs,
+            split_member_ids: expense.splitMemberIDs, split_amounts: expense.splitAmounts,
             occurred_at: expense.occurredAt, created_at: expense.createdAt
         )
         Task { try? await expenses.push(record) }
@@ -1801,6 +1893,77 @@ final class AppDataSyncCoordinator: ObservableObject {
 
     func deleteExpenseSettlement(id: UUID) {
         Task { try? await expenseSettlements.remove(id: id) }
+    }
+
+    // MARK: RecurringExpenses (subscriptions; the server generates the expenses)
+
+    private func startRecurringExpenses(familyID: UUID, modelContext: ModelContext) async {
+        do {
+            let remote = try await recurringExpenses.fetchAll(familyID: familyID)
+            for r in remote { applyRecurringExpense(r, modelContext: modelContext) }
+            pruneLocal(RecurringExpense.self, id: \.id, keeping: remote.map(\.id), modelContext: modelContext)
+        } catch {
+            lastError = error.localizedDescription
+        }
+        await recurringExpenses.start(
+            familyID: familyID,
+            onUpsert: { [weak self] r in self?.applyRecurringExpense(r, modelContext: modelContext) },
+            onDelete: { id in
+                let descriptor = FetchDescriptor<RecurringExpense>(predicate: #Predicate { $0.id == id })
+                if let existing = try? modelContext.fetch(descriptor).first {
+                    modelContext.delete(existing)
+                    try? modelContext.save()
+                }
+            }
+        )
+    }
+
+    private func applyRecurringExpense(_ remote: RemoteRecurringExpense, modelContext: ModelContext) {
+        let nextDate = RecurringExpense.dayFormatter.date(from: remote.next_date) ?? .now
+        let descriptor = FetchDescriptor<RecurringExpense>(predicate: #Predicate { $0.id == remote.id })
+        if let existing = try? modelContext.fetch(descriptor).first {
+            existing.name = remote.name
+            existing.amount = remote.amount
+            existing.personID = remote.person_id
+            existing.personName = remote.person_name
+            existing.categoryIDs = remote.category_ids
+            existing.splitMemberIDs = remote.split_member_ids ?? []
+            existing.splitAmounts = remote.split_amounts ?? []
+            existing.intervalCount = remote.interval_count
+            existing.intervalUnit = remote.interval_unit
+            existing.nextDate = nextDate
+            existing.anchorDay = remote.anchor_day
+            existing.isPaused = remote.is_paused
+        } else {
+            modelContext.insert(RecurringExpense(
+                id: remote.id, name: remote.name, amount: remote.amount,
+                personID: remote.person_id, personName: remote.person_name,
+                categoryIDs: remote.category_ids,
+                splitMemberIDs: remote.split_member_ids ?? [], splitAmounts: remote.split_amounts ?? [],
+                intervalCount: remote.interval_count, intervalUnit: remote.interval_unit,
+                nextDate: nextDate, anchorDay: remote.anchor_day,
+                isPaused: remote.is_paused, createdAt: remote.created_at
+            ))
+        }
+    }
+
+    func pushRecurringExpense(_ recurring: RecurringExpense, familyID: UUID, createdBy: UUID?, createdByName: String?) {
+        let record = RemoteRecurringExpense(
+            id: recurring.id, family_id: familyID, name: recurring.name, amount: recurring.amount,
+            person_id: recurring.personID, person_name: recurring.personName,
+            category_ids: recurring.categoryIDs,
+            split_member_ids: recurring.splitMemberIDs, split_amounts: recurring.splitAmounts,
+            interval_count: recurring.intervalCount, interval_unit: recurring.intervalUnit,
+            next_date: RecurringExpense.dayFormatter.string(from: recurring.nextDate),
+            anchor_day: recurring.anchorDay, is_paused: recurring.isPaused,
+            created_by: createdBy, created_by_name: createdByName,
+            created_at: recurring.createdAt
+        )
+        Task { try? await recurringExpenses.push(record) }
+    }
+
+    func deleteRecurringExpense(id: UUID) {
+        Task { try? await recurringExpenses.remove(id: id) }
     }
 
     // MARK: ExpenseArchives (archived finances)

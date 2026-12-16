@@ -104,7 +104,6 @@ struct HomeScreen: View {
         return (try? modelContext.fetch(FetchDescriptor<ExpenseSettlement>())) ?? []
     }
 
-    private var currentMember: FamilyMember? { members.first(where: \.isCurrentDevice) }
 
     /// Visible features in this member's personal order.
     private var visibleFeatures: [AppTab] {
@@ -149,10 +148,10 @@ struct HomeScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Customize Home"))
-                    ALIAvatarButton(name: currentMember?.name) {
+                    // Family level: the ring fills with the XP towards the next level.
+                    FamilyLevelRingButton {
                         onOpen(.people)
                     }
-                    .accessibilityLabel(Text("People"))
                     // The "+" on other screens is a 58pt button scaled to 0.72, so its
                     // circle sits ~7pt in from the edge: match its center.
                     .padding(.trailing, 7)
@@ -717,7 +716,7 @@ struct HomeScreen: View {
             if count == 0 { return String(localized: "No events this week") }
             return count == 1 ? String(localized: "1 event this week") : String(localized: "\(count) events this week")
         case .reminders:
-            let count = reminders.filter { $0.fireDate >= .now }.count
+            let count = reminders.filter { !$0.isDone && $0.fireDate >= .now }.count
             if count == 0 { return String(localized: "No upcoming reminders") }
             return count == 1 ? String(localized: "1 upcoming") : String(localized: "\(count) upcoming")
         case .economia:
@@ -841,7 +840,7 @@ struct HomeScreen: View {
     }
 
     private var remindersSummary: HomeSummary? {
-        guard let next = reminders.first(where: { $0.fireDate >= .now }) else { return nil }
+        guard let next = reminders.first(where: { !$0.isDone && $0.fireDate >= .now }) else { return nil }
         let detail = "\(dayLabel(for: next.fireDate)) · \(next.fireDate.formatted(date: .omitted, time: .shortened))"
         return HomeSummary(tab: .reminders, headline: next.title, detail: detail)
     }

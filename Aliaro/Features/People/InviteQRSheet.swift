@@ -3,9 +3,15 @@ import Combine
 import UIKit
 import CoreImage.CIFilterBuiltins
 
-/// Sheet that generates a single-use invite and shows it as a QR code so
+/// Sheet that generates an invite (valid for anyone during 24 h) and shows it as a QR code so
 /// another person can scan it and join the family group.
+///
+/// With `isOnboarding` it's the step shown right after creating a group and
+/// finishing `FamilySetupView` (see `FamilyService.showsOnboardingInvite`):
+/// same QR and code, with a welcome text and a "Continue" button.
 struct InviteQRSheet: View {
+    var isOnboarding = false
+
     @EnvironmentObject private var familyService: FamilyService
     @Environment(\.dismiss) private var dismiss
 
@@ -20,84 +26,116 @@ struct InviteQRSheet: View {
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        trackedBody.trackScreen("invite_qr")
+        trackedBody.trackScreen(isOnboarding ? "invite_qr_onboarding" : "invite_qr")
     }
 
     @ViewBuilder
     private var trackedBody: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                Text("Invite someone")
-                    .font(ALITypography.headlineMedium)
-                    .foregroundStyle(ALIColors.ink)
+            // Scrollable so the texts are never truncated on small screens or
+            // with large Dynamic Type; "Continue" stays pinned at the bottom.
+            ScrollView {
+                VStack(spacing: 24) {
+                    Text(isOnboarding ? "Invite your family" : "Invite someone")
+                        .font(ALITypography.headlineMedium)
+                        .foregroundStyle(ALIColors.ink)
 
-                Text("Have the other person scan this code from Aliaro to join your family group.")
-                    .font(ALITypography.bodyMedium)
-                    .foregroundStyle(ALIColors.mutedInk)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
-
-                ZStack {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(ALIColors.surface)
-                        .frame(width: 240, height: 240)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(ALIColors.outline, lineWidth: 1)
-                        )
-
-                    if let qrImage {
-                        Image(uiImage: qrImage)
-                            .interpolation(.none)
-                            .resizable()
-                            .frame(width: 200, height: 200)
-                    } else if isLoading {
-                        ProgressView()
-                    }
-                }
-
-                if let expiresAt {
-                    Text(timeRemainingLabel(until: expiresAt))
-                        .font(ALITypography.labelLarge)
-                        .foregroundStyle(ALIColors.mutedInk)
-                }
-
-                if let errorMessage {
-                    Text(errorMessage)
+                    Text(isOnboarding
+                         ? "Your group is ready. For the others to join, they need Aliaro: send them the invite link, or have them scan this QR code or type the code below in \"Join with a code\"."
+                         : "Have the other person scan this code from Aliaro to join your family group.")
                         .font(ALITypography.bodyMedium)
-                        .foregroundStyle(ALIColors.error)
-                }
+                        .foregroundStyle(ALIColors.mutedInk)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 12)
 
-                if let shortCode {
-                    VStack(spacing: 8) {
-                        Text("Or share this code")
-                            .font(ALITypography.labelLarge)
-                            .foregroundStyle(ALIColors.mutedInk)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .fill(ALIColors.surface)
+                            .frame(width: 240, height: 240)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                    .stroke(ALIColors.outline, lineWidth: 1)
+                            )
 
-                        Button {
-                            Track.event("invite_code_copied")
-                            UIPasteboard.general.string = shortCode
-                        } label: {
-                            HStack(spacing: 10) {
-                                Text(shortCode)
-                                    .font(.system(.title2, design: .monospaced))
-                                    .fontWeight(.semibold)
-                                    .kerning(2)
-                                Image(systemName: "doc.on.doc")
-                                    .font(.system(size: 16))
-                            }
-                            .foregroundStyle(ALIColors.ink)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 54)
-                            .background(ALIColors.surfaceVariant)
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        if let qrImage {
+                            Image(uiImage: qrImage)
+                                .interpolation(.none)
+                                .resizable()
+                                .frame(width: 200, height: 200)
+                        } else if isLoading {
+                            ProgressView()
                         }
                     }
-                }
 
-                Spacer()
+                    if let expiresAt {
+                        Text(timeRemainingLabel(until: expiresAt))
+                            .font(ALITypography.labelLarge)
+                            .foregroundStyle(ALIColors.mutedInk)
+                    }
+
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(ALITypography.bodyMedium)
+                            .foregroundStyle(ALIColors.error)
+                    }
+
+                    if let shortCode {
+                        VStack(spacing: 8) {
+                            Text("Or share this code")
+                                .font(ALITypography.labelLarge)
+                                .foregroundStyle(ALIColors.mutedInk)
+
+                            Button {
+                                Track.event("invite_code_copied")
+                                UIPasteboard.general.string = shortCode
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Text(shortCode)
+                                        .font(.system(.title2, design: .monospaced))
+                                        .fontWeight(.semibold)
+                                        .kerning(2)
+                                    Image(systemName: "doc.on.doc")
+                                        .font(.system(size: 16))
+                                }
+                                .foregroundStyle(ALIColors.ink)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 54)
+                                .background(ALIColors.surfaceVariant)
+                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            }
+                        }
+                    }
+
+                    // Same token as the QR (expires with it): opens Aliaro straight
+                    // into joining, or the web page with the store link if not installed.
+                    if let inviteToken {
+                        ShareLink(
+                            item: InviteLink.url(token: inviteToken),
+                            message: Text("Join my family group in Aliaro")
+                        ) {
+                            Label("Share invite link", systemImage: "square.and.arrow.up")
+                                .font(ALITypography.titleLarge)
+                                .foregroundStyle(ALIColors.familyAccent)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 48)
+                        }
+                        .simultaneousGesture(TapGesture().onEnded {
+                            Track.event("invite_link_shared", ["onboarding": isOnboarding])
+                        })
+                    }
+                }
+                .padding(20)
             }
-            .padding(20)
+            .safeAreaInset(edge: .bottom) {
+                if isOnboarding {
+                    // Disabled until the QR has loaded, so the user sees how to invite before leaving.
+                    ALIPrimaryButton(text: "Continue", enabled: qrImage != nil, accent: ALIColors.familyAccent) { dismiss() }
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
+                        .background(ALIColors.background)
+                }
+            }
             .background(ALIColors.background)
             .navigationBarTitleDisplayMode(.large)
             .presentationDragIndicator(.visible)
@@ -134,8 +172,11 @@ struct InviteQRSheet: View {
     }
 
     private func timeRemainingLabel(until date: Date) -> String {
-        let seconds = max(0, Int(date.timeIntervalSince(now)))
-        return "Valid \(seconds / 60):\(String(format: "%02d", seconds % 60)) min"
+        // Invites last 24 h: hours + minutes is enough (rounded up so it
+        // never reads "0 min" while still valid).
+        let minutes = (max(0, Int(date.timeIntervalSince(now))) + 59) / 60
+        let duration = minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min"
+        return String(localized: "Valid for \(duration)")
     }
 
     private static func renderQR(from string: String) -> UIImage? {

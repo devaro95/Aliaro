@@ -85,23 +85,19 @@ struct DebugMenuSheet: View {
                             .disabled(!hasMockData)
                             .opacity(hasMockData ? 1 : 0.5)
 
-                            ALISecondaryButton(text: "Preview force update screen") {
+                            ALISecondaryButton(text: "Show family levels intro") {
                                 dismiss()
-                                ForceUpdate.shared.debugPreview = true
+                                FamilyXPStore.shared.debugShowIntro()
                             }
 
-                            ALISecondaryButton(text: "Show What's new (\(WhatsNew.release))") {
+                            ALISecondaryButton(text: "Show level-up celebration") {
                                 dismiss()
-                                WhatsNew.shared.debugShow()
+                                FamilyXPStore.shared.debugShowLevelUp()
                             }
 
-                            ALISecondaryButton(text: "Show rating dialog") {
+                            ALISecondaryButton(text: "Show XP summary for the past") {
                                 dismiss()
-                                ReviewPrompt.shared.debugRequestNow()
-                            }
-
-                            ALISecondaryButton(text: "Reset rating counters") {
-                                ReviewPrompt.shared.debugReset()
+                                FamilyXPStore.shared.debugShowRetroSummary()
                             }
 
                             ALISecondaryButton(

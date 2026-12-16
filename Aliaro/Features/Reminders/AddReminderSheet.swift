@@ -3,8 +3,8 @@ import SwiftData
 
 /// Sheet to create or edit a reminder: what to remember, who to notify
 /// (everyone or specific people), when — an exact date and time, or
-/// within a certain time from now — and up to 2 additional advance
-/// alerts. The actual delivery (push to all of the recipients' devices)
+/// within a certain time from now — whether it repeats (every day, week,
+/// month or year) and up to 2 additional advance alerts. The actual delivery (push to all of the recipients' devices)
 /// is done by the server; this sheet only saves the reminder's data.
 struct AddReminderSheet: View {
     private enum ScheduleMode: String, CaseIterable, Identifiable {
@@ -42,6 +42,8 @@ struct AddReminderSheet: View {
     @State private var relativeAmount = 30
     @State private var relativeUnit: RelativeUnit = .minutes
     @State private var advanceNotices: [AdvanceNotice] = []
+    @State private var repeats = false
+    @State private var repeatKind: ReminderRepeat = .weekly
 
     private struct AdvanceNotice: Identifiable {
         let id = UUID()
@@ -207,6 +209,26 @@ struct AddReminderSheet: View {
                         Spacer()
                     }
                 }
+
+                // Day and time come from the date above; the server moves the
+                // date to the next repetition after each exact-time alert.
+                Toggle(isOn: $repeats.animation()) {
+                    Text("Repeat")
+                        .font(ALITypography.bodyLarge)
+                        .foregroundStyle(ALIColors.ink)
+                }
+                .tint(ALIColors.remindersAccent)
+
+                if repeats {
+                    Picker("", selection: $repeatKind) {
+                        ForEach(ReminderRepeat.allCases) { kind in
+                            Text(kind.label).tag(kind)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(ALIColors.ink)
+                    .labelsHidden()
+                }
             }
         }
     }
@@ -291,6 +313,10 @@ struct AddReminderSheet: View {
         selectedMemberIDs = Set(reminder.recipientIDs)
         scheduleMode = .exact
         exactDate = reminder.fireDate
+        if let kind = reminder.repeatKind {
+            repeats = true
+            repeatKind = kind
+        }
         advanceNotices = reminder.advanceNoticeSeconds.map { seconds in
             let (amount, unit) = Self.amountAndUnit(fromSeconds: seconds)
             return AdvanceNotice(amount: amount, unit: unit)
@@ -303,6 +329,7 @@ struct AddReminderSheet: View {
         let trimmedNote = note.trimmed
         let fireDate = resolvedFireDate
         let recipientIDs = notifyEveryone ? [] : Array(selectedMemberIDs)
+        let repeatRule = repeats ? repeatKind.rawValue : nil
 
         let noticeSeconds = advanceNoticeSeconds
         let wasEditing = reminderToEdit != nil
@@ -312,6 +339,7 @@ struct AddReminderSheet: View {
             "recipients": recipientIDs.count,
             "advance_notices": noticeSeconds.count,
             "has_note": !trimmedNote.isEmpty,
+            "repeat": repeatRule ?? "none",
             "minutes_ahead": Int(fireDate.timeIntervalSinceNow / 60)
         ])
 
@@ -323,6 +351,7 @@ struct AddReminderSheet: View {
             existing.notifyEveryone = notifyEveryone
             existing.recipientIDs = recipientIDs
             existing.advanceNoticeSeconds = noticeSeconds
+            existing.repeatRule = repeatRule
             reminder = existing
         } else {
             reminder = Reminder(
@@ -333,7 +362,8 @@ struct AddReminderSheet: View {
                 recipientIDs: recipientIDs,
                 advanceNoticeSeconds: noticeSeconds,
                 createdByID: familySession.memberID,
-                createdByName: familySession.memberID.flatMap { modelContext.familyMemberName(id: $0) }
+                createdByName: familySession.memberID.flatMap { modelContext.familyMemberName(id: $0) },
+                repeatRule: repeatRule
             )
             modelContext.insert(reminder)
         }

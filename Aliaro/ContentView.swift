@@ -58,6 +58,16 @@ struct ContentView: View {
             }
         }
         .background(ALIColors.background)
+        // Shown once, after the onboarding invite sheet that follows
+        // `FamilySetupView` (see `FamilyService.showsOnboardingPaywall`).
+        .sheet(isPresented: $familyService.showsOnboardingPaywall) {
+            PaywallView()
+        }
+        // Right after `FamilySetupView`, before the paywall: how the rest
+        // of the family can join (see `FamilyService.showsOnboardingInvite`).
+        .sheet(isPresented: $familyService.showsOnboardingInvite, onDismiss: familyService.finishOnboardingInvite) {
+            InviteQRSheet(isOnboarding: true)
+        }
         #if DEBUG
         .debugMenuOnShake()
         #endif
@@ -168,37 +178,8 @@ private struct RemovedFromFamilyLoadingView: View {
 /// join a group by QR or by code, while its data is fetched and synced
 /// for the first time — see `FamilyService.isJoiningFamily`.
 private struct RestoringFamilyGroupView: View {
-    @State private var isAnimating = false
-
     var body: some View {
-        VStack(spacing: 20) {
-            Spacer()
-
-            ALIIconView(icon: ALIIcon.home, size: 60)
-                .scaleEffect(isAnimating ? 1.08 : 0.96)
-                .animation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: isAnimating)
-
-            VStack(spacing: 8) {
-                Text("Loading your family group…")
-                    .font(ALITypography.headlineMedium)
-                    .foregroundStyle(ALIColors.ink)
-                    .multilineTextAlignment(.center)
-                Text("It'll be ready in just a moment.")
-                    .font(ALITypography.bodyMedium)
-                    .foregroundStyle(ALIColors.mutedInk)
-                    .multilineTextAlignment(.center)
-            }
-
-            ProgressView()
-                .tint(ALIColors.familyAccent)
-                .padding(.top, 8)
-
-            Spacer()
-        }
-        .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(ALIColors.background)
-        .onAppear { isAnimating = true }
+        FamilyGroupProgressView(message: "Loading your family group…")
     }
 }
 
@@ -206,36 +187,32 @@ private struct RestoringFamilyGroupView: View {
 /// default data (shopping list, categories) is seeded and sync starts up
 /// behind the scenes — see `FamilyService.isCreatingFamily`.
 private struct CreatingFamilyGroupView: View {
-    @State private var isAnimating = false
+    var body: some View {
+        FamilyGroupProgressView(message: "Creating your family group…")
+    }
+}
+
+/// Splash-style progress screen shared by the "creating" and "loading your
+/// family group" screens: the same wordmark entrance as the splash, after
+/// which the dot keeps bouncing on the "i" until the group is ready.
+private struct FamilyGroupProgressView: View {
+    let message: LocalizedStringKey
+    @State private var showsMessage = false
 
     var body: some View {
-        VStack(spacing: 20) {
-            Spacer()
+        VStack(spacing: 28) {
+            AliaroWordmark(size: 48, animated: true, looping: true)
 
-            ALIIconView(icon: ALIIcon.home, size: 60)
-                .scaleEffect(isAnimating ? 1.08 : 0.96)
-                .animation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: isAnimating)
-
-            VStack(spacing: 8) {
-                Text("Creating your family group…")
-                    .font(ALITypography.headlineMedium)
-                    .foregroundStyle(ALIColors.ink)
-                    .multilineTextAlignment(.center)
-                Text("It'll be ready in just a moment.")
-                    .font(ALITypography.bodyMedium)
-                    .foregroundStyle(ALIColors.mutedInk)
-                    .multilineTextAlignment(.center)
-            }
-
-            ProgressView()
-                .tint(ALIColors.familyAccent)
-                .padding(.top, 8)
-
-            Spacer()
+            Text(message)
+                .font(ALITypography.bodyMedium)
+                .foregroundStyle(ALIColors.mutedInk)
+                .multilineTextAlignment(.center)
+                .opacity(showsMessage ? 1 : 0)
+                .animation(.easeOut(duration: 0.4).delay(1.2), value: showsMessage)
         }
         .padding(.horizontal, 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ALIColors.background)
-        .onAppear { isAnimating = true }
+        .onAppear { showsMessage = true }
     }
 }

@@ -11,14 +11,17 @@ import Supabase
 enum NotificationKind: String, CaseIterable, Identifiable {
     // rawValue = key in Supabase; keep in sync with update-notification-prefs.
     case reminders
+    case remindersSummary = "reminders_summary"
     case eventUpcoming = "event_upcoming"
     case taskDue = "task_due"
     case eventCreated = "event_created"
     case noteCreated = "note_created"
     case taskCreated = "task_created"
     case reminderAssigned = "reminder_assigned"
+    case recurringExpense = "recurring_expense"
     case memberJoined = "member_joined"
     case memberLeft = "member_left"
+    case familyLevel = "family_level"
 
     var id: String { rawValue }
 
@@ -40,51 +43,60 @@ enum NotificationKind: String, CaseIterable, Identifiable {
 
     var section: Section {
         switch self {
-        case .reminders, .eventUpcoming, .taskDue: return .scheduled
-        case .eventCreated, .noteCreated, .taskCreated, .reminderAssigned: return .activity
-        case .memberJoined, .memberLeft: return .group
+        case .reminders, .remindersSummary, .eventUpcoming, .taskDue: return .scheduled
+        case .eventCreated, .noteCreated, .taskCreated, .reminderAssigned, .recurringExpense: return .activity
+        case .memberJoined, .memberLeft, .familyLevel: return .group
         }
     }
 
     var title: LocalizedStringKey {
         switch self {
         case .reminders: return "Reminders"
+        case .remindersSummary: return "Reminders summary"
         case .eventUpcoming: return "Upcoming events"
         case .taskDue: return "Household tasks due"
         case .eventCreated: return "New events"
         case .noteCreated: return "New board notes"
         case .taskCreated: return "New household tasks"
         case .reminderAssigned: return "Reminders added for you"
+        case .recurringExpense: return "Recurring expenses"
         case .memberJoined: return "Someone joins the group"
         case .memberLeft: return "Someone leaves the group"
+        case .familyLevel: return "Family level ups"
         }
     }
 
     var subtitle: LocalizedStringKey {
         switch self {
         case .reminders: return "When a reminder you're in goes off"
+        case .remindersSummary: return "Today's and overdue reminders, every day at 9:00"
         case .eventUpcoming: return "1 hour before, or at 9:00 for all-day events"
         case .taskDue: return "A daily summary of the tasks that are due"
         case .eventCreated: return "When someone adds an event for you"
         case .noteCreated: return "When someone leaves a note for you"
         case .taskCreated: return "When someone adds a new task"
         case .reminderAssigned: return "When someone adds a reminder for you"
+        case .recurringExpense: return "When a subscription is added to Finances"
         case .memberJoined: return "When a new member joins"
         case .memberLeft: return "When a member leaves or is removed"
+        case .familyLevel: return "When your family reaches a new level"
         }
     }
 
     var icon: String {
         switch self {
         case .reminders: return "bell"
+        case .remindersSummary: return "list.bullet.clipboard"
         case .eventUpcoming: return "calendar.badge.clock"
         case .taskDue: return "checklist"
         case .eventCreated: return "calendar.badge.plus"
         case .noteCreated: return "note.text"
         case .taskCreated: return "plus.circle"
         case .reminderAssigned: return "bell.badge"
+        case .recurringExpense: return "arrow.triangle.2.circlepath"
         case .memberJoined: return "person.badge.plus"
         case .memberLeft: return "person.badge.minus"
+        case .familyLevel: return "star.fill"
         }
     }
 }

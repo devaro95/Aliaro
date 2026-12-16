@@ -34,6 +34,12 @@ struct RemindersScreen: View {
         return Set(extra.map(\.id))
     }
     private var canDelete: Bool { currentMember?.can(.remindersDelete) ?? true }
+    /// Pending on top (by date); done ones below, most recently done first —
+    /// same as the shopping list.
+    private var pending: [Reminder] { reminders.filter { !$0.isDone } }
+    private var done: [Reminder] {
+        reminders.filter(\.isDone).sorted { ($0.doneAt ?? .distantPast) > ($1.doneAt ?? .distantPast) }
+    }
 
     var body: some View {
         trackedBody.trackScreen("reminders")
@@ -65,31 +71,11 @@ struct RemindersScreen: View {
                         subtitle: "Create the first one and we'll notify whoever needs it, whenever it's needed."
                     )
                 } else {
-                    ALICard {
-                        VStack(spacing: 0) {
-                            ForEach(Array(reminders.enumerated()), id: \.element.id) { index, reminder in
-                                let isLocked = lockedReminderIDs.contains(reminder.id)
-                                ReminderRow(
-                                    reminder: reminder,
-                                    recipientsLabel: recipientsLabel(for: reminder),
-                                    canDelete: canDelete,
-                                    locked: isLocked,
-                                    onOpenDetail: {
-                                        if isLocked { showPaywall = Track.paywall("locked_reminder_detail") } else if canEdit {
-                                            Track.event("reminder_open", ["is_past": reminder.fireDate < .now])
-                                            selectedReminder = reminder
-                                        }
-                                    },
-                                    onDelete: {
-                                        Track.event("reminder_delete_tap")
-                                        reminderPendingDelete = reminder
-                                    }
-                                )
-                                if index < reminders.count - 1 {
-                                    Divider().overlay(ALIColors.outline)
-                                }
-                            }
-                        }
+                    if !pending.isEmpty {
+                        sectionCard(title: String(localized: "Pending (\(pending.count))"), rows: pending)
+                    }
+                    if !done.isEmpty {
+                        sectionCard(title: String(localized: "Done (\(done.count))"), rows: done, dimmed: true)
                     }
                 }
             }
@@ -128,6 +114,56 @@ struct RemindersScreen: View {
         }
     }
 
+    private func sectionCard(title: String, rows: [Reminder], dimmed: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(ALITypography.labelLarge)
+                .foregroundStyle(ALIColors.mutedInk)
+                .padding(.leading, 4)
+
+            ALICard {
+                VStack(spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, reminder in
+                        let isLocked = lockedReminderIDs.contains(reminder.id)
+                        ReminderRow(
+                            reminder: reminder,
+                            recipientsLabel: recipientsLabel(for: reminder),
+                            dimmed: dimmed,
+                            canToggle: canEdit,
+                            canDelete: canDelete,
+                            locked: isLocked,
+                            onToggle: {
+                                if isLocked { showPaywall = Track.paywall("locked_reminder_done") } else { toggleDone(reminder) }
+                            },
+                            onOpenDetail: {
+                                if isLocked { showPaywall = Track.paywall("locked_reminder_detail") } else if canEdit {
+                                    Track.event("reminder_open", ["is_past": reminder.fireDate < .now])
+                                    selectedReminder = reminder
+                                }
+                            },
+                            onDelete: {
+                                Track.event("reminder_delete_tap")
+                                reminderPendingDelete = reminder
+                            }
+                        )
+                        if index < rows.count - 1 {
+                            Divider().overlay(ALIColors.outline)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func toggleDone(_ reminder: Reminder) {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+            reminder.isDone.toggle()
+            reminder.doneAt = reminder.isDone ? .now : nil
+        }
+        Track.event(reminder.isDone ? "reminder_done" : "reminder_undone", ["is_past": reminder.fireDate < .now])
+        dataSync.setReminderDone(reminder)
+    }
+
     private func recipientsLabel(for reminder: Reminder) -> String {
         if reminder.notifyEveryone { return "Everyone" }
         let names = members.filter { reminder.recipientIDs.contains($0.id) }.map(\.name)
@@ -139,13 +175,22 @@ struct RemindersScreen: View {
 private struct ReminderRow: View {
     let reminder: Reminder
     let recipientsLabel: String
+    var dimmed: Bool = false
+    var canToggle: Bool = true
     var canDelete: Bool = true
     var locked: Bool = false
+    let onToggle: () -> Void
     let onOpenDetail: () -> Void
     let onDelete: () -> Void
 
     private var dateLabel: String {
-        if reminder.fireDate < .now { return String(localized: "Already notified") }
+        if reminder.fireDate < .now {
+            // Marked done before its time: it was never notified.
+            if reminder.isDone, let doneAt = reminder.doneAt, doneAt < reminder.fireDate {
+                return reminder.fireDate.formatted(date: .abbreviated, time: .shortened)
+            }
+            return String(localized: "Already notified")
+        }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short
         return formatter.localizedString(for: reminder.fireDate, relativeTo: .now)
@@ -154,15 +199,38 @@ private struct ReminderRow: View {
     var body: some View {
         Button(action: onOpenDetail) {
             HStack(spacing: 12) {
+                Button(action: onToggle) {
+                    ZStack {
+                        Circle()
+                            .fill(reminder.isDone ? ALIColors.success : ALIColors.surfaceVariant)
+                            .frame(width: 26, height: 26)
+                        if reminder.isDone {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(ALIColors.onAccent)
+                        }
+                    }
+                    .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canToggle && !locked)
                 if locked {
                     ALIPremiumLockBadge()
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(reminder.title)
                         .font(ALITypography.bodyLarge)
-                        .foregroundStyle(ALIColors.ink)
+                        .foregroundStyle(dimmed ? ALIColors.mutedInk : ALIColors.ink)
+                        .strikethrough(dimmed)
                     HStack(spacing: 6) {
                         Text(dateLabel)
+                        if let kind = reminder.repeatKind {
+                            Text("·")
+                            HStack(spacing: 3) {
+                                ALIRepeatIcon(size: 11)
+                                Text(kind.label)
+                            }
+                        }
                         Text("·")
                         Text(recipientsLabel)
                         if let name = reminder.createdByName, !name.isEmpty {

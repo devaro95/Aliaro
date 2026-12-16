@@ -27,6 +27,11 @@ struct PaywallView: View {
     @State private var purchaseAttempts = 0
     @State private var closedWithButton = false
 
+    /// Opened by the app itself right after creating a family group
+    /// (see `FamilyService.showsOnboardingPaywall`), not by tapping
+    /// something locked: the header welcomes the new group.
+    private var isOnboarding: Bool { trigger == "onboarding" }
+
     private func planKey(_ plan: Plan) -> String { plan == .monthly ? "monthly" : "yearly" }
 
     /// Common params for every paywall event.
@@ -147,6 +152,8 @@ struct PaywallView: View {
                     "purchase_attempts": purchaseAttempts,
                     "method": closedWithButton ? "close_button" : (didPurchase ? "purchased" : "swipe")
                 ]))
+                // So a later paywall opened without a trigger isn't counted as this one.
+                Track.setPaywallTrigger("unknown")
             }
             .onChange(of: selectedPlan) { _, _ in
                 Track.event("paywall_plan_selected", paywallParams())
@@ -188,10 +195,25 @@ struct PaywallView: View {
                     .font(.system(size: Self.wordmarkSize, weight: .black, design: .rounded))
                     .foregroundStyle(ALIColors.ink)
             }
-            Text("One subscription unlocks everything for your whole family group.")
-                .font(ALITypography.bodyMedium)
-                .foregroundStyle(ALIColors.mutedInk)
-                .multilineTextAlignment(.center)
+            if isOnboarding, let familyName = FamilySession.shared.familyName {
+                Label("Your group \(familyName) is ready", systemImage: "checkmark.circle.fill")
+                    .font(ALITypography.labelLarge.weight(.semibold))
+                    .foregroundStyle(ALIColors.ink)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(ALIColors.primary.opacity(0.25))
+                    .clipShape(Capsule())
+            }
+            Group {
+                if isOnboarding {
+                    Text("Start with everything unlocked for your whole family.")
+                } else {
+                    Text("One subscription unlocks everything for your whole family group.")
+                }
+            }
+            .font(ALITypography.bodyMedium)
+            .foregroundStyle(ALIColors.mutedInk)
+            .multilineTextAlignment(.center)
         }
     }
 
