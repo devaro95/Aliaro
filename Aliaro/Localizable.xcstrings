@@ -1,134 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Split between" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Split between"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dividir entre"
-          }
-        }
-      }
-    },
-    "Custom amounts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom amounts"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importes personalizados"
-          }
-        }
-      }
-    },
-    "Choose at least one person." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose at least one person."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige al menos a una persona."
-          }
-        }
-      }
-    },
-    "The amounts add up to the total." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The amounts add up to the total."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los importes suman el total."
-          }
-        }
-      }
-    },
-    "%@ left to assign" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ left to assign"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faltan %@ por asignar"
-          }
-        }
-      }
-    },
-    "%@ over the total" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ over the total"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ por encima del total"
-          }
-        }
-      }
-    },
-    "Split: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Split: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reparto: %@"
-          }
-        }
-      }
-    },
-    "It splits expenses between members and works out who owes whom. If your family doesn't use it, you can hide it for everyone. You can change this in App features." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It splits expenses between members and works out who owes whom. If your family doesn't use it, you can hide it for everyone. You can change this in App features."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reparte los gastos entre los miembros y calcula quién debe a quién. Si en tu familia no lo usáis, puedes ocultarlo para todos. Podrás cambiarlo en Funciones de la app."
-          }
-        }
-      }
-    },
     "" : {
 
     },
@@ -256,6 +128,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prueba gratis de %@"
+          }
+        }
+      }
+    },
+    "%@ left to assign" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left to assign"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faltan %@ por asignar"
+          }
+        }
+      }
+    },
+    "%@ over the total" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ over the total"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por encima del total"
           }
         }
       }
@@ -3274,6 +3178,22 @@
         }
       }
     },
+    "Choose at least one person." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose at least one person."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige al menos a una persona."
+          }
+        }
+      }
+    },
     "Choose dinner" : {
       "comment" : "A title for a sheet that lets the user choose a dish for dinner.",
       "isCommentAutoGenerated" : true,
@@ -4694,6 +4614,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contraseña actual"
+          }
+        }
+      }
+    },
+    "Custom amounts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom amounts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importes personalizados"
           }
         }
       }
@@ -7684,6 +7620,22 @@
         }
       }
     },
+    "It splits expenses between members and works out who owes whom. If your family doesn't use it, you can hide it for everyone. You can change this in App features." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It splits expenses between members and works out who owes whom. If your family doesn't use it, you can hide it for everyone. You can change this in App features."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparte los gastos entre los miembros y calcula quién debe a quién. Si en tu familia no lo usáis, puedes ocultarlo para todos. Podrás cambiarlo en Funciones de la app."
+          }
+        }
+      }
+    },
     "It splits expenses equally and works out who owes whom. If your family doesn't use it, you can hide it for everyone. You can change this in App features." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7714,6 +7666,7 @@
     },
     "It'll be ready in just a moment." : {
       "comment" : "A description of the process of creating a family group.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "en" : {
@@ -11698,16 +11651,6 @@
         }
       }
     },
-    "Today's and overdue reminders, every day at 9:00" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los de hoy y los atrasados, cada día a las 9:00"
-          }
-        }
-      }
-    },
     "Remove" : {
       "localizations" : {
         "en" : {
@@ -13107,12 +13050,44 @@
         }
       }
     },
+    "Split between" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split between"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dividir entre"
+          }
+        }
+      }
+    },
     "Split the chores and see at a glance what's done, what's next and what's overdue." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repartid las tareas y ved de un vistazo qué está hecho, qué toca y qué va con retraso."
+          }
+        }
+      }
+    },
+    "Split: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparto: %@"
           }
         }
       }
@@ -13646,6 +13621,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La contraseña es demasiado débil. Usa al menos %lld caracteres."
+          }
+        }
+      }
+    },
+    "The amounts add up to the total." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The amounts add up to the total."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los importes suman el total."
           }
         }
       }
@@ -14234,6 +14225,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoy, %@"
+          }
+        }
+      }
+    },
+    "Today's and overdue reminders, every day at 9:00" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los de hoy y los atrasados, cada día a las 9:00"
           }
         }
       }
