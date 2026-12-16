@@ -5,8 +5,8 @@ import SwiftData
 /// whether the amount left (expense) or entered (income) the shared pot.
 /// `personID`/`personName` is who carried it out — who paid the expense,
 /// or who received the income — and is the basis for calculating, by
-/// splitting each amount equally among all members, how much each one
-/// owes the rest. `categoryIDs` classifies it under one or more
+/// splitting each amount among the members in `splitMemberIDs` (everyone
+/// when empty), how much each one owes the rest. `categoryIDs` classifies it under one or more
 /// `ExpenseCategory` (e.g. "Groceries" + "Travel") for the statistics
 /// breakdown by category.
 @Model
@@ -22,6 +22,12 @@ final class Expense {
     /// References to `ExpenseCategory`, not SwiftData relationships. Empty
     /// for expenses left uncategorized, or created before categories existed.
     var categoryIDs: [UUID]
+    /// Who the amount is split between (`FamilyMember` ids). Empty = every
+    /// current member, equally (expenses made before this existed, too).
+    var splitMemberIDs: [UUID] = []
+    /// What each one in `splitMemberIDs` pays, in the same order. Empty =
+    /// equal parts among them.
+    var splitAmounts: [Double] = []
     var occurredAt: Date
     var createdAt: Date
 
@@ -33,6 +39,8 @@ final class Expense {
         personID: UUID,
         personName: String,
         categoryIDs: [UUID] = [],
+        splitMemberIDs: [UUID] = [],
+        splitAmounts: [Double] = [],
         occurredAt: Date = .now,
         createdAt: Date = .now
     ) {
@@ -43,6 +51,8 @@ final class Expense {
         self.personID = personID
         self.personName = personName
         self.categoryIDs = categoryIDs
+        self.splitMemberIDs = splitMemberIDs
+        self.splitAmounts = splitAmounts
         self.occurredAt = occurredAt
         self.createdAt = createdAt
     }

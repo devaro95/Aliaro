@@ -2,24 +2,41 @@ import Foundation
 
 /// Balance maths shared by the live Finances screen and archives.
 enum FinanceBalances {
-    /// Net balance for each member, splitting every expense/income
-    /// equally among everyone: positive = owed to them, negative = owes the group.
+    /// What each member pays of an expense/income: equal parts among
+    /// everyone when `splitIDs` is empty, equal parts among `splitIDs`
+    /// when `splitAmounts` is empty, or exactly `splitAmounts`.
+    static func shares(amount: Double, splitIDs: [UUID], splitAmounts: [Double], members: [FamilyMember]) -> [UUID: Double] {
+        if splitIDs.isEmpty {
+            guard !members.isEmpty else { return [:] }
+            let share = amount / Double(members.count)
+            return Dictionary(members.map { ($0.id, share) }, uniquingKeysWith: { a, _ in a })
+        }
+        if splitAmounts.count == splitIDs.count {
+            return Dictionary(zip(splitIDs, splitAmounts).map { ($0, $1) }, uniquingKeysWith: +)
+        }
+        let share = amount / Double(splitIDs.count)
+        return Dictionary(splitIDs.map { ($0, share) }, uniquingKeysWith: +)
+    }
+
+    static func shares(of expense: Expense, members: [FamilyMember]) -> [UUID: Double] {
+        shares(amount: expense.amount, splitIDs: expense.splitMemberIDs, splitAmounts: expense.splitAmounts, members: members)
+    }
+
+    /// Net balance for each member: whoever paid an expense (or received an
+    /// income) is owed it, and each one in its split owes their share.
+    /// Positive = owed to them, negative = owes the group. Members who left
+    /// don't count (neither as payers nor in a split).
     /// Reimbursements ("X pays Y") move money straight from one member to
     /// the other: the payer's balance goes up and the receiver's goes down.
     static func balances(expenses: [Expense], reimbursements: [ExpenseSettlement] = [], members: [FamilyMember]) -> [UUID: Double] {
         guard members.count > 1 else { return [:] }
-        let n = Double(members.count)
         var result: [UUID: Double] = [:]
         for member in members { result[member.id] = 0 }
         for expense in expenses {
-            let share = expense.amount / n
             let sign: Double = expense.isIncome ? -1 : 1
-            for member in members {
-                if member.id == expense.personID {
-                    result[member.id, default: 0] += sign * (expense.amount - share)
-                } else {
-                    result[member.id, default: 0] -= sign * share
-                }
+            if result[expense.personID] != nil { result[expense.personID]! += sign * expense.amount }
+            for (id, share) in shares(of: expense, members: members) where result[id] != nil {
+                result[id]! -= sign * share
             }
         }
         for reimbursement in reimbursements {

@@ -315,6 +315,10 @@ struct RemoteExpense: FamilySynced {
     var person_id: UUID
     var person_name: String
     var category_ids: [UUID]
+    /// NULL or empty = split equally among everyone (see `Expense.splitMemberIDs`).
+    /// Always sent (empty to clear), so an edit can go back to "everyone".
+    var split_member_ids: [UUID]?
+    var split_amounts: [Double]?
     var occurred_at: Date
     var created_at: Date
 }
@@ -341,6 +345,8 @@ struct RemoteRecurringExpense: FamilySynced {
     var person_id: UUID
     var person_name: String
     var category_ids: [UUID]
+    var split_member_ids: [UUID]?
+    var split_amounts: [Double]?
     var interval_count: Int
     var interval_unit: String
     /// Postgres `date` ("yyyy-MM-dd"): a calendar day, kept as text so no time zone shifts it.
@@ -1805,12 +1811,15 @@ final class AppDataSyncCoordinator: ObservableObject {
             existing.personID = remote.person_id
             existing.personName = remote.person_name
             existing.categoryIDs = remote.category_ids
+            existing.splitMemberIDs = remote.split_member_ids ?? []
+            existing.splitAmounts = remote.split_amounts ?? []
             existing.occurredAt = remote.occurred_at
         } else {
             modelContext.insert(Expense(
                 id: remote.id, name: remote.name, amount: remote.amount, isIncome: remote.is_income,
                 personID: remote.person_id, personName: remote.person_name,
                 categoryIDs: remote.category_ids,
+                splitMemberIDs: remote.split_member_ids ?? [], splitAmounts: remote.split_amounts ?? [],
                 occurredAt: remote.occurred_at, createdAt: remote.created_at
             ))
         }
@@ -1821,6 +1830,7 @@ final class AppDataSyncCoordinator: ObservableObject {
             id: expense.id, family_id: familyID, name: expense.name, amount: expense.amount,
             is_income: expense.isIncome, person_id: expense.personID, person_name: expense.personName,
             category_ids: expense.categoryIDs,
+            split_member_ids: expense.splitMemberIDs, split_amounts: expense.splitAmounts,
             occurred_at: expense.occurredAt, created_at: expense.createdAt
         )
         Task { try? await expenses.push(record) }
@@ -1917,6 +1927,8 @@ final class AppDataSyncCoordinator: ObservableObject {
             existing.personID = remote.person_id
             existing.personName = remote.person_name
             existing.categoryIDs = remote.category_ids
+            existing.splitMemberIDs = remote.split_member_ids ?? []
+            existing.splitAmounts = remote.split_amounts ?? []
             existing.intervalCount = remote.interval_count
             existing.intervalUnit = remote.interval_unit
             existing.nextDate = nextDate
@@ -1927,6 +1939,7 @@ final class AppDataSyncCoordinator: ObservableObject {
                 id: remote.id, name: remote.name, amount: remote.amount,
                 personID: remote.person_id, personName: remote.person_name,
                 categoryIDs: remote.category_ids,
+                splitMemberIDs: remote.split_member_ids ?? [], splitAmounts: remote.split_amounts ?? [],
                 intervalCount: remote.interval_count, intervalUnit: remote.interval_unit,
                 nextDate: nextDate, anchorDay: remote.anchor_day,
                 isPaused: remote.is_paused, createdAt: remote.created_at
@@ -1939,6 +1952,7 @@ final class AppDataSyncCoordinator: ObservableObject {
             id: recurring.id, family_id: familyID, name: recurring.name, amount: recurring.amount,
             person_id: recurring.personID, person_name: recurring.personName,
             category_ids: recurring.categoryIDs,
+            split_member_ids: recurring.splitMemberIDs, split_amounts: recurring.splitAmounts,
             interval_count: recurring.intervalCount, interval_unit: recurring.intervalUnit,
             next_date: RecurringExpense.dayFormatter.string(from: recurring.nextDate),
             anchor_day: recurring.anchorDay, is_paused: recurring.isPaused,

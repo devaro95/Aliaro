@@ -3,9 +3,10 @@ import SwiftData
 
 /// Sheet to create or edit a group expense or income: name, amount,
 /// who carried it out (who paid the expense, or who received the
-/// income), and one or more categories. With that, `EconomiaScreen`
-/// calculates the split among everyone and `EconomiaStatsScreen` breaks
-/// totals down by category.
+/// income), who it's split between (everyone by default, or some members,
+/// in equal parts or custom amounts) and one or more categories. With
+/// that, `EconomiaScreen` calculates the balance and `EconomiaStatsScreen`
+/// breaks totals down by category.
 struct AddExpenseSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -39,6 +40,11 @@ struct AddExpenseSheet: View {
     @State private var repeatUnit: FamilyEventRepeatUnit = .month
     @State private var chargeDate = Date.now
     @State private var isPaused = false
+    /// Split: who the amount is divided between (every member by default)
+    /// and, with `customSplit`, what each one pays (`splitTexts`).
+    @State private var splitIDs: Set<UUID> = []
+    @State private var customSplit = false
+    @State private var splitTexts: [UUID: String] = [:]
 
     private var isEditing: Bool { expenseToEdit != nil || recurringToEdit != nil }
     private var isEditingRecurring: Bool { recurringToEdit != nil }
@@ -50,11 +56,51 @@ struct AddExpenseSheet: View {
     }
 
     private var amount: Double? {
-        Double(amountText.replacingOccurrences(of: ",", with: "."))
+        Self.parseAmount(amountText)
+    }
+
+    private static func parseAmount(_ text: String) -> Double? {
+        Double(text.replacingOccurrences(of: ",", with: "."))
     }
 
     private var canSave: Bool {
-        !name.trimmed.isEmpty && (amount ?? 0) > 0 && personID != nil
+        !name.trimmed.isEmpty && (amount ?? 0) > 0 && personID != nil && isSplitValid
+    }
+
+    /// Only with more than one member: alone there's nothing to split.
+    private var showsSplit: Bool { members.count > 1 }
+
+    /// Selected members, in the order they're shown.
+    private var orderedSplitIDs: [UUID] { members.map(\.id).filter { splitIDs.contains($0) } }
+
+    private var customSplitTotal: Double {
+        orderedSplitIDs.reduce(0) { $0 + (Self.parseAmount(splitTexts[$1] ?? "") ?? 0) }
+    }
+
+    /// At least one member, and custom amounts adding up to the total.
+    private var isSplitValid: Bool {
+        guard showsSplit else { return true }
+        guard !splitIDs.isEmpty else { return false }
+        guard customSplit else { return true }
+        guard let amount else { return false }
+        return abs(customSplitTotal - amount) < 0.005
+    }
+
+    /// What's saved: empty ids = everyone in equal parts (also what older
+    /// app versions understand); empty amounts = equal parts among the ids.
+    private var splitToSave: (ids: [UUID], amounts: [Double]) {
+        guard showsSplit else { return ([], []) }
+        let ids = orderedSplitIDs
+        if customSplit { return (ids, ids.map { Self.parseAmount(splitTexts[$0] ?? "") ?? 0 }) }
+        if ids.count == members.count { return ([], []) }
+        return (ids, [])
+    }
+
+    /// Analytics: "all", "some" or "custom".
+    private var splitKind: String {
+        let split = splitToSave
+        if !split.amounts.isEmpty { return "custom" }
+        return split.ids.isEmpty ? "all" : "some"
     }
 
     private var currencySymbol: some View {
@@ -101,6 +147,7 @@ struct AddExpenseSheet: View {
                     )
 
                     personCard
+                    if showsSplit { splitCard }
                     // Only expenses repeat (subscriptions); an existing single expense stays single.
                     if !isIncome && expenseToEdit == nil {
                         repeatCard
@@ -144,6 +191,7 @@ struct AddExpenseSheet: View {
                         : String(format: "%.2f", recurring.amount)
                     personID = recurring.personID
                     categoryIDs = Set(recurring.categoryIDs)
+                    loadSplit(ids: recurring.splitMemberIDs, amounts: recurring.splitAmounts)
                     repeats = true
                     repeatEvery = recurring.intervalCount
                     repeatUnit = recurring.unit
@@ -158,6 +206,10 @@ struct AddExpenseSheet: View {
                     isIncome = expense.isIncome
                     personID = expense.personID
                     categoryIDs = Set(expense.categoryIDs)
+                    loadSplit(ids: expense.splitMemberIDs, amounts: expense.splitAmounts)
+                }
+                if expenseToEdit == nil && recurringToEdit == nil {
+                    loadSplit(ids: [], amounts: [])
                 }
                 if personID == nil {
                     personID = familySession.memberID ?? members.first?.id
@@ -222,6 +274,144 @@ struct AddExpenseSheet: View {
                 )
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: Split
+
+    private func loadSplit(ids: [UUID], amounts: [Double]) {
+        let memberIDs = Set(members.map(\.id))
+        splitIDs = ids.isEmpty ? memberIDs : Set(ids).intersection(memberIDs)
+        customSplit = !amounts.isEmpty && amounts.count == ids.count
+        splitTexts = [:]
+        if customSplit {
+            for (id, value) in zip(ids, amounts) where memberIDs.contains(id) {
+                splitTexts[id] = Self.amountString(value)
+            }
+        }
+    }
+
+    private static func amountString(_ value: Double) -> String {
+        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.2f", value)
+    }
+
+    /// Switching custom amounts on starts from the equal split (cents
+    /// left over go to the first ones), so it already adds up.
+    private func prefillCustomSplit() {
+        let ids = orderedSplitIDs
+        guard let amount, !ids.isEmpty else { return }
+        let factor = pow(10, Double(FamilyCurrency.fractionDigits(familySession.currency)))
+        let total = Int((amount * factor).rounded())
+        let base = total / ids.count
+        let remainder = total % ids.count
+        for (index, id) in ids.enumerated() {
+            splitTexts[id] = Self.amountString(Double(base + (index < remainder ? 1 : 0)) / factor)
+        }
+    }
+
+    private func toggleSplit(_ id: UUID) {
+        if splitIDs.contains(id) {
+            splitIDs.remove(id)
+            splitTexts[id] = nil
+        } else {
+            splitIDs.insert(id)
+        }
+        Track.event("expense_split_member_toggle", ["selected": splitIDs.contains(id), "count": splitIDs.count])
+    }
+
+    private var splitCard: some View {
+        ALICard {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Split between")
+                    .font(ALITypography.labelLarge)
+                    .foregroundStyle(ALIColors.mutedInk)
+
+                VStack(spacing: 0) {
+                    ForEach(members) { member in
+                        splitRow(member)
+                        if member.id != members.last?.id {
+                            Divider().overlay(ALIColors.outline)
+                        }
+                    }
+                }
+
+                Toggle(isOn: Binding(get: { customSplit }, set: { value in
+                    Track.event("expense_split_custom_toggle", ["on": value])
+                    if value { prefillCustomSplit() }
+                    withAnimation { customSplit = value }
+                })) {
+                    Text("Custom amounts")
+                        .font(ALITypography.bodyLarge)
+                        .foregroundStyle(ALIColors.ink)
+                }
+                .tint(ALIColors.economiaAccent)
+
+                if splitIDs.isEmpty {
+                    Text("Choose at least one person.")
+                        .font(ALITypography.labelLarge)
+                        .foregroundStyle(ALIColors.error)
+                } else if customSplit, let amount {
+                    let left = amount - customSplitTotal
+                    if abs(left) < 0.005 {
+                        Text("The amounts add up to the total.")
+                            .font(ALITypography.labelLarge)
+                            .foregroundStyle(ALIColors.mutedInk)
+                    } else if left > 0 {
+                        Text("\(left.formattedAmount(familySession.currency)) left to assign")
+                            .font(ALITypography.labelLarge)
+                            .foregroundStyle(ALIColors.error)
+                    } else {
+                        Text("\((-left).formattedAmount(familySession.currency)) over the total")
+                            .font(ALITypography.labelLarge)
+                            .foregroundStyle(ALIColors.error)
+                    }
+                }
+            }
+        }
+    }
+
+    private func splitRow(_ member: FamilyMember) -> some View {
+        let isSelected = splitIDs.contains(member.id)
+        return HStack(spacing: 12) {
+            Button {
+                toggleSplit(member.id)
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 20))
+                        .foregroundStyle(isSelected ? ALIColors.economiaAccent : ALIColors.outline)
+                    Text(member.name)
+                        .font(ALITypography.bodyMedium)
+                        .foregroundStyle(ALIColors.ink)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isSelected {
+                if customSplit {
+                    let noDecimals = FamilyCurrency.fractionDigits(familySession.currency) == 0
+                    TextField(noDecimals ? "0" : "0.00", text: Binding(
+                        get: { splitTexts[member.id] ?? "" },
+                        set: { splitTexts[member.id] = $0 }
+                    ))
+                    .keyboardType(noDecimals ? .numberPad : .decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .font(ALITypography.bodyMedium)
+                    .foregroundStyle(ALIColors.ink)
+                    .padding(.horizontal, 10)
+                    .frame(width: 110, height: 36)
+                    .background(ALIColors.surfaceVariant)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                } else if let amount, amount > 0 {
+                    Text((amount / Double(splitIDs.count)).formattedAmount(familySession.currency))
+                        .font(ALITypography.bodyMedium)
+                        .foregroundStyle(ALIColors.mutedInk)
+                }
+            }
+        }
+        .padding(.vertical, 8)
     }
 
     private var navigationTitle: LocalizedStringKey {
@@ -419,8 +609,9 @@ struct AddExpenseSheet: View {
         // Keeps the categories in the order they're shown, rather than
         // Set's arbitrary order.
         let orderedCategoryIDs = categories.map(\.id).filter { categoryIDs.contains($0) }
+        let split = splitToSave
         if repeats && !isIncome {
-            saveRecurring(name: trimmedName, amount: amount, personID: personID, personName: personName, categoryIDs: orderedCategoryIDs)
+            saveRecurring(name: trimmedName, amount: amount, personID: personID, personName: personName, categoryIDs: orderedCategoryIDs, split: split)
             return
         }
         let wasEditing = expenseToEdit != nil
@@ -430,7 +621,8 @@ struct AddExpenseSheet: View {
             "categories": selected.count,
             "custom_categories": selected.filter { !$0.isDefault }.count,
             "paid_by_me": personID == familySession.memberID,
-            "members": members.count
+            "members": members.count,
+            "split": splitKind
         ])
 
         let expense: Expense
@@ -441,6 +633,8 @@ struct AddExpenseSheet: View {
             existing.personID = personID
             existing.personName = personName
             existing.categoryIDs = orderedCategoryIDs
+            existing.splitMemberIDs = split.ids
+            existing.splitAmounts = split.amounts
             expense = existing
         } else {
             expense = Expense(
@@ -449,7 +643,9 @@ struct AddExpenseSheet: View {
                 isIncome: isIncome,
                 personID: personID,
                 personName: personName,
-                categoryIDs: orderedCategoryIDs
+                categoryIDs: orderedCategoryIDs,
+                splitMemberIDs: split.ids,
+                splitAmounts: split.amounts
             )
             modelContext.insert(expense)
         }
@@ -471,7 +667,7 @@ struct AddExpenseSheet: View {
     /// Creates or updates a recurring expense. If a new one starts today,
     /// today's expense is added right away (the server's daily run would
     /// only add it later) and the template starts from the next charge.
-    private func saveRecurring(name: String, amount: Double, personID: UUID, personName: String, categoryIDs: [UUID]) {
+    private func saveRecurring(name: String, amount: Double, personID: UUID, personName: String, categoryIDs: [UUID], split: (ids: [UUID], amounts: [Double])) {
         guard let familyID = familySession.familyID else { return }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
@@ -487,6 +683,8 @@ struct AddExpenseSheet: View {
             existing.personID = personID
             existing.personName = personName
             existing.categoryIDs = categoryIDs
+            existing.splitMemberIDs = split.ids
+            existing.splitAmounts = split.amounts
             existing.intervalCount = repeatEvery
             existing.intervalUnit = repeatUnit.rawValue
             existing.isPaused = isPaused
@@ -498,14 +696,18 @@ struct AddExpenseSheet: View {
         } else {
             var next = day
             if day == today {
-                let expense = Expense(name: name, amount: amount, personID: personID, personName: personName, categoryIDs: categoryIDs)
+                let expense = Expense(
+                    name: name, amount: amount, personID: personID, personName: personName, categoryIDs: categoryIDs,
+                    splitMemberIDs: split.ids, splitAmounts: split.amounts
+                )
                 modelContext.insert(expense)
                 dataSync.pushExpense(expense, familyID: familyID)
                 next = RecurringExpense.advance(day, count: repeatEvery, unit: repeatUnit, anchorDay: anchor)
             }
             recurring = RecurringExpense(
                 name: name, amount: amount, personID: personID, personName: personName,
-                categoryIDs: categoryIDs, intervalCount: repeatEvery, intervalUnit: repeatUnit.rawValue,
+                categoryIDs: categoryIDs, splitMemberIDs: split.ids, splitAmounts: split.amounts,
+                intervalCount: repeatEvery, intervalUnit: repeatUnit.rawValue,
                 nextDate: next, anchorDay: anchor
             )
             modelContext.insert(recurring)
@@ -515,7 +717,8 @@ struct AddExpenseSheet: View {
             "every": repeatEvery,
             "starts_today": day == today,
             "paused": isPaused,
-            "recurring_count": recurringExpenses.count
+            "recurring_count": recurringExpenses.count,
+            "split": splitKind
         ])
         dataSync.pushRecurringExpense(recurring, familyID: familyID, createdBy: familySession.memberID, createdByName: actorName)
         dataSync.logActivity(
