@@ -8045,22 +8045,6 @@
         }
       }
     },
-    "Link an email to your account" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link an email to your account"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vincular un email a tu cuenta"
-          }
-        }
-      }
-    },
     "Links" : {
       "localizations" : {
         "en" : {

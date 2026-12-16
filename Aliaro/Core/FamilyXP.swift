@@ -101,7 +101,6 @@ enum FamilyXPRules {
         Section(title: "Family", actions: [
             ("member_joined", "A new member joins"),
             ("first_action", "A new member's first action"),
-            ("link_email", "Link an email to your account"),
             ("customize_app", "Customize the home screen")
         ]),
         Section(title: "Streak", actions: [
