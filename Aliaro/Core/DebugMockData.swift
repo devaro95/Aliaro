@@ -287,9 +287,46 @@ enum DebugMockData {
             }
         }
 
+        // Wi-Fi networks (after any the family already has).
+        let wifiStart = (((try? modelContext.fetch(FetchDescriptor<WifiNetwork>())) ?? []).map(\.position).max() ?? -1) + 1
+        let wifiDefs: [(String, String, String)] = [
+            ("Home", "Aliaro-Home", "pastel2026"),
+            ("Beach house", "SeaBreeze-5G", "sunnydays24"),
+        ]
+        for (index, (label, ssid, password)) in wifiDefs.enumerated() {
+            let creator = members.randomElement()
+            track(WifiNetwork(label: label, ssid: ssid, password: password, position: wifiStart + index,
+                              createdByID: creator?.id, createdByName: creator?.name))
+        }
+
+        // Places map: family spots around central Madrid (the map opens on the user).
+        for def in mockPlaces {
+            let creator = members.randomElement()
+            track(FamilyPlace(
+                name: def.name, category: def.category.rawValue, latitude: def.latitude, longitude: def.longitude,
+                address: def.address, notes: def.notes,
+                createdAt: calendar.date(byAdding: .day, value: -Int.random(in: 1...120), to: .now) ?? .now,
+                createdByID: creator?.id, createdByName: creator?.name
+            ))
+        }
+
         try? modelContext.save()
         UserDefaults.standard.set(Array(seededIDs), forKey: seededIDsKey)
     }
+
+    /// Places for the promo video (same list on Android).
+    private static let mockPlaces: [(name: String, category: PlaceCategory, latitude: Double, longitude: Double, address: String, notes: String)] = [
+        ("Retiro Park", .nature, 40.4153, -3.6845, "Plaza de la Independencia, 7, Madrid", "Rowing boats on the lake on Sunday mornings"),
+        ("Prado Museum", .culture, 40.4138, -3.6921, "Calle de Ruiz de Alarcón, 23, Madrid", "Free entry every evening from 6 pm"),
+        ("Temple of Debod", .culture, 40.4240, -3.7178, "Calle de Ferraz, 1, Madrid", "Best sunset in town"),
+        ("San Miguel Market", .restaurant, 40.4154, -3.7089, "Plaza de San Miguel, Madrid", "Try the croquettes and the oysters"),
+        ("Pizzeria Bella Napoli", .restaurant, 40.4275, -3.7000, "Calle de Fuencarral, 98, Madrid", "Kids' favourite — book for Friday nights"),
+        ("Churros & Chocolate Café", .cafe, 40.4169, -3.7071, "Pasadizo de San Ginés, 5, Madrid", "Hot chocolate after the theatre"),
+        ("Madrid Río Playground", .leisure, 40.4005, -3.7190, "Paseo de la Virgen del Puerto, Madrid", "Giant slides by the river"),
+        ("Zoo Aquarium", .leisure, 40.4093, -3.7623, "Casa de Campo, Madrid", "Dolphin show at 1 pm"),
+        ("Gran Vía Shops", .shopping, 40.4199, -3.7058, "Gran Vía, 32, Madrid", "Back-to-school shopping"),
+        ("Hotel for Grandma's visit", .travel, 40.4232, -3.6915, "Paseo de la Castellana, 12, Madrid", "Close to the metro, quiet rooms"),
+    ]
 
     /// IDs of everything `seed` inserted, so `clear` removes only mock
     /// content and never real data.
@@ -327,6 +364,8 @@ enum DebugMockData {
         purge(VisitedCountry.self)
         purge(GiftReservation.self)
         purge(Gift.self)
+        purge(WifiNetwork.self)
+        purge(FamilyPlace.self)
         purge(FamilyMember.self)
 
         try? modelContext.save()
@@ -355,4 +394,6 @@ extension Expense: DebugMockTrackable {}
 extension VisitedCountry: DebugMockTrackable {}
 extension Gift: DebugMockTrackable {}
 extension GiftReservation: DebugMockTrackable {}
+extension WifiNetwork: DebugMockTrackable {}
+extension FamilyPlace: DebugMockTrackable {}
 #endif
