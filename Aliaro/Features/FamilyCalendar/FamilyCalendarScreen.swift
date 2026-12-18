@@ -26,6 +26,10 @@ struct FamilyCalendarScreen: View {
     @State private var selectedDay: Date? = Calendar.current.startOfDay(for: .now)
     @State private var showAddSheet = false
     @State private var selectedEvent: FamilyEvent?
+    /// Repetition being edited on its own (display copy with its own dates).
+    @State private var selectedOccurrence: FamilyEvent?
+    /// Repetition tapped to edit: asks "only this one or the whole series" first.
+    @State private var eventPendingEdit: FamilyEvent?
     /// Event tapped in the "by person" view: its detail first (then edit/delete).
     @State private var detailEvent: FamilyEvent?
     /// Edit or delete chosen from the detail, applied once it has closed.
@@ -212,6 +216,32 @@ struct FamilyCalendarScreen: View {
         .sheet(item: $selectedEvent) { event in
             AddFamilyEventSheet(eventToEdit: event, canEdit: canEdit)
         }
+        .sheet(item: $selectedOccurrence) { occurrence in
+            AddFamilyEventSheet(eventToEdit: original(occurrence), canEdit: canEdit, occurrence: occurrence)
+        }
+        // Repeating events: edit only this one, or the whole series.
+        .confirmationDialog(
+            eventPendingEdit?.title ?? "",
+            isPresented: Binding(
+                get: { eventPendingEdit != nil },
+                set: { if !$0 { eventPendingEdit = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Edit only this event") {
+                Track.event("calendar_event_edit_scope", ["scope": "occurrence"])
+                selectedOccurrence = eventPendingEdit
+                eventPendingEdit = nil
+            }
+            Button("Edit the whole series") {
+                Track.event("calendar_event_edit_scope", ["scope": "series"])
+                if let event = eventPendingEdit { selectedEvent = original(event) }
+                eventPendingEdit = nil
+            }
+            Button("Cancel", role: .cancel) { eventPendingEdit = nil }
+        } message: {
+            Text("This is a repeating event.")
+        }
         .sheet(item: $detailEvent, onDismiss: {
             // Open the editor / delete dialog only once the detail is gone.
             afterDetail?()
@@ -220,7 +250,7 @@ struct FamilyCalendarScreen: View {
             FamilyEventDetailSheet(
                 event: event, canEdit: canEdit, canDelete: canDelete,
                 onEdit: {
-                    afterDetail = { selectedEvent = original(event) }
+                    afterDetail = { openEditor(event) }
                     detailEvent = nil
                 },
                 onDelete: {
@@ -262,6 +292,16 @@ struct FamilyCalendarScreen: View {
             Button("Cancel", role: .cancel) { eventPendingDelete = nil }
         } message: {
             Text("This is a repeating event. Deleting the whole series can't be undone.")
+        }
+    }
+
+    /// Opens the editor; for a repeating event (and permission to edit) it
+    /// first asks whether to change only that day or the whole series.
+    private func openEditor(_ event: FamilyEvent) {
+        if event.isRepeating && canEdit {
+            eventPendingEdit = event
+        } else {
+            selectedEvent = original(event)
         }
     }
 
@@ -341,7 +381,7 @@ struct FamilyCalendarScreen: View {
                         ForEach(Array(dayEvents.enumerated()), id: \.element.id) { index, event in
                             EventRow(event: event, attendees: event.attendeesLabel(members: members), canDelete: canDelete, onTap: {
                                 Track.event("calendar_event_open", ["source": "selected_day"])
-                                selectedEvent = original(event)
+                                openEditor(event)
                             }, onDelete: {
                                 Track.event("calendar_event_delete_tap", ["source": "selected_day"])
                                 eventPendingDelete = event
@@ -376,7 +416,7 @@ struct FamilyCalendarScreen: View {
                             ForEach(Array(upcoming.enumerated()), id: \.element.id) { index, event in
                                 EventRow(event: event, attendees: event.attendeesLabel(members: members), canDelete: canDelete, onTap: {
                                     Track.event("calendar_event_open", ["source": "upcoming"])
-                                    selectedEvent = original(event)
+                                    openEditor(event)
                                 }, onDelete: {
                                     Track.event("calendar_event_delete_tap", ["source": "upcoming"])
                                     eventPendingDelete = event

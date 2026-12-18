@@ -183,7 +183,8 @@ final class FamilyEvent {
             createdAt: createdAt, createdByID: createdByID, createdByName: createdByName,
             forEveryone: forEveryone, memberIDs: memberIDs, isAllDay: isAllDay,
             repeatInterval: repeatInterval, repeatUnit: repeatUnit, color: color,
-            repeatUntil: repeatUntil, excludedDates: excludedDates
+            repeatUntil: repeatUntil, excludedDates: excludedDates,
+            alertOffsets: alertOffsets, categoryID: categoryID
         )
     }
 }

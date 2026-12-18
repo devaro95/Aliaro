@@ -15,6 +15,10 @@ struct AddFamilyEventSheet: View {
     let eventToEdit: FamilyEvent?
     var defaultDay: Date? = nil
     var canEdit: Bool = true
+    /// Edit only this repetition of `eventToEdit` (a repeating series):
+    /// saving hides that day in the series and creates a standalone event
+    /// with the changes.
+    var occurrence: FamilyEvent? = nil
 
     @State private var title = ""
     @State private var note = ""
@@ -36,6 +40,7 @@ struct AddFamilyEventSheet: View {
 
 
     private var isEditing: Bool { eventToEdit != nil }
+    private var isEditingOccurrence: Bool { eventToEdit != nil && occurrence != nil }
     private var isValid: Bool { !title.trimmed.isEmpty && (!hasEnd || endDate >= minEndDate) && (forEveryone || !selectedMemberIDs.isEmpty) }
 
     /// End used when the user didn't add one.
@@ -58,6 +63,19 @@ struct AddFamilyEventSheet: View {
                                 Text("You don't have permission to edit calendar events")
                                     .font(ALITypography.bodyMedium)
                                     .foregroundStyle(ALIColors.mutedInk)
+                            }
+                        }
+                    }
+
+                    if isEditingOccurrence {
+                        ALICard(containerColor: ALIColors.surfaceVariant) {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "repeat")
+                                    .foregroundStyle(ALIColors.mutedInk)
+                                Text("Only this event will change, not the rest of the series.")
+                                    .font(ALITypography.bodyMedium)
+                                    .foregroundStyle(ALIColors.mutedInk)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
                     }
@@ -154,15 +172,18 @@ struct AddFamilyEventSheet: View {
                     .font(ALITypography.labelLarge)
                     .foregroundStyle(ALIColors.mutedInk)
 
-                Toggle(isOn: Binding(get: { repeats }, set: { value in
-                    withAnimation { repeats = value }
-                    if value { keepEndOnStartDay() }
-                })) {
-                    Text("Repeat")
-                        .font(ALITypography.bodyLarge)
-                        .foregroundStyle(ALIColors.ink)
+                // A single repetition edited on its own becomes a standalone event.
+                if !isEditingOccurrence {
+                    Toggle(isOn: Binding(get: { repeats }, set: { value in
+                        withAnimation { repeats = value }
+                        if value { keepEndOnStartDay() }
+                    })) {
+                        Text("Repeat")
+                            .font(ALITypography.bodyLarge)
+                            .foregroundStyle(ALIColors.ink)
+                    }
+                    .tint(ALIColors.familyAccent)
                 }
-                .tint(ALIColors.familyAccent)
 
                 if repeats {
                     HStack(spacing: 10) {
@@ -202,7 +223,9 @@ struct AddFamilyEventSheet: View {
                         .foregroundStyle(ALIColors.mutedInk)
                 }
 
-                Divider().overlay(ALIColors.outline)
+                if !isEditingOccurrence {
+                    Divider().overlay(ALIColors.outline)
+                }
 
                 Toggle(isOn: $isAllDay.animation()) {
                     Text("All day")
@@ -309,7 +332,8 @@ struct AddFamilyEventSheet: View {
     }
 
     private func loadInitialValues() {
-        if let event = eventToEdit {
+        // Editing one repetition: its own dates, and no repetition.
+        if let event = occurrence ?? eventToEdit {
             title = event.title
             note = event.note ?? ""
             if let familyID = familySession.familyID { categoryID = event.resolvedCategoryID(familyID: familyID) }
@@ -322,7 +346,7 @@ struct AddFamilyEventSheet: View {
             forEveryone = event.forEveryone
             selectedMemberIDs = Set(event.memberIDs)
             isAllDay = event.isAllDay
-            repeats = event.isRepeating
+            repeats = event.isRepeating && occurrence == nil
             repeatEvery = max(event.repeatInterval, 1)
             repeatUnit = event.repeatUnitValue
             hasUntil = event.repeatUntil != nil
@@ -376,11 +400,36 @@ struct AddFamilyEventSheet: View {
             "multi_day": !Calendar.current.isDate(startDate, inSameDayAs: end),
             "duration_hours": Int(end.timeIntervalSince(startDate) / 3600),
             "days_ahead": Calendar.current.dateComponents([.day], from: .now, to: startDate).day ?? 0,
-            "alerts": alertOffsets.count
+            "alerts": alertOffsets.count,
+            "scope": isEditingOccurrence ? "occurrence" : (eventToEdit?.isRepeating == true ? "series" : "single")
         ])
 
         let event: FamilyEvent
-        if let existing = eventToEdit {
+        if let series = eventToEdit, let occurrence {
+            // Only this repetition: hide its day in the series and save the
+            // changes as a standalone event (keeps who created it).
+            let key = FamilyEvent.dayKey(occurrence.startDate)
+            if !series.excludedDates.contains(key) { series.excludedDates.append(key) }
+            if let familyID = familySession.familyID {
+                dataSync.pushFamilyEvent(series, familyID: familyID)
+            }
+            event = FamilyEvent(
+                title: trimmedTitle,
+                note: trimmedNote.isEmpty ? nil : trimmedNote,
+                startDate: finalStart,
+                endDate: finalEnd,
+                emoji: emoji,
+                createdByID: series.createdByID,
+                createdByName: series.createdByName,
+                forEveryone: forEveryone,
+                memberIDs: memberIDs,
+                isAllDay: isAllDay,
+                color: color,
+                alertOffsets: alertOffsets,
+                categoryID: chosenID
+            )
+            modelContext.insert(event)
+        } else if let existing = eventToEdit {
             existing.title = trimmedTitle
             existing.note = trimmedNote.isEmpty ? nil : trimmedNote
             existing.emoji = emoji

@@ -6125,6 +6125,22 @@
         }
       }
     },
+    "Edit only this event" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit only this event"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar solo este evento"
+          }
+        }
+      }
+    },
     "Edit place" : {
       "localizations" : {
         "en" : {
@@ -6269,6 +6285,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editar el menú semanal"
+          }
+        }
+      }
+    },
+    "Edit the whole series" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit the whole series"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar toda la serie"
           }
         }
       }
@@ -10886,6 +10918,22 @@
         }
       }
     },
+    "Only this event will change, not the rest of the series." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only this event will change, not the rest of the series."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo cambiará este evento, no el resto de la serie."
+          }
+        }
+      }
+    },
     "Only when the free trial ends. If you cancel before then, you pay nothing." : {
       "localizations" : {
         "es" : {
@@ -14425,6 +14473,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esto es una vista previa con datos de ejemplo. Hazte %@ Premium para ver tus tareas en un calendario."
+          }
+        }
+      }
+    },
+    "This is a repeating event." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a repeating event."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es un evento que se repite."
           }
         }
       }
