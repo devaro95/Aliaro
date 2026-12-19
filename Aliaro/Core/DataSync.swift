@@ -397,6 +397,33 @@ struct RemoteWifiNetwork: FamilySynced {
     var created_by_name: String?
 }
 
+struct RemoteGift: FamilySynced {
+    static let tableName = "gifts"
+    var id: UUID
+    var family_id: UUID
+    var owner_member_id: UUID
+    var name: String
+    var description: String
+    var url: String
+    var estimated_price: Double?
+    var position: Int
+    var created_at: Date
+    var updated_at: Date
+    var created_by: UUID?
+    var created_by_name: String?
+}
+
+/// Only reaches members who are NOT the gift's owner (RLS), so the surprise holds.
+struct RemoteGiftReservation: FamilySynced {
+    static let tableName = "gift_reservations"
+    var id: UUID
+    var gift_id: UUID
+    var family_id: UUID
+    var reserved_by: UUID
+    var reserved_by_name: String?
+    var created_at: Date
+}
+
 struct RemoteFamilyPlace: FamilySynced {
     static let tableName = "family_places"
     var id: UUID
@@ -485,6 +512,8 @@ final class AppDataSyncCoordinator: ObservableObject {
     private let familyPlaces = RemoteSync<RemoteFamilyPlace>()
     private let placeCategories = RemoteSync<RemotePlaceCategory>()
     private let visitedCountries = RemoteSync<RemoteVisitedCountry>()
+    private let gifts = RemoteSync<RemoteGift>()
+    private let giftReservations = RemoteSync<RemoteGiftReservation>()
 
     private var started = false
     /// Kept so `refreshWidgetSnapshot()` can be called from places (like
@@ -532,6 +561,8 @@ final class AppDataSyncCoordinator: ObservableObject {
         await startFamilyPlaces(familyID: familyID, modelContext: modelContext)
         await startPlaceCategories(familyID: familyID, modelContext: modelContext)
         await startVisitedCountries(familyID: familyID, modelContext: modelContext)
+        await startGifts(familyID: familyID, modelContext: modelContext)
+        await startGiftReservations(familyID: familyID, modelContext: modelContext)
         refreshWidgetSnapshot()
     }
 
@@ -585,6 +616,8 @@ final class AppDataSyncCoordinator: ObservableObject {
         await familyPlaces.stop()
         await placeCategories.stop()
         await visitedCountries.stop()
+        await gifts.stop()
+        await giftReservations.stop()
     }
 
     // MARK: FamilyMembers
@@ -1592,6 +1625,123 @@ final class AppDataSyncCoordinator: ObservableObject {
 
     func deleteWifiNetwork(id: UUID) {
         Task { try? await wifiNetworks.remove(id: id) }
+    }
+
+    // MARK: Gifts (wish lists)
+
+    private func startGifts(familyID: UUID, modelContext: ModelContext) async {
+        do {
+            let remote = try await gifts.fetchAll(familyID: familyID)
+            for r in remote { applyGift(r, modelContext: modelContext) }
+            // Also purged on fetch: deletes made while the app was closed.
+            pruneLocal(Gift.self, id: \.id, keeping: remote.map(\.id), modelContext: modelContext)
+        } catch {
+            lastError = error.localizedDescription
+        }
+        await gifts.start(
+            familyID: familyID,
+            onUpsert: { [weak self] r in self?.applyGift(r, modelContext: modelContext) },
+            onDelete: { id in
+                let descriptor = FetchDescriptor<Gift>(predicate: #Predicate { $0.id == id })
+                if let existing = try? modelContext.fetch(descriptor).first {
+                    modelContext.delete(existing)
+                }
+                // The server deletes its reservation in cascade; that delete doesn't always arrive.
+                let reservations = FetchDescriptor<GiftReservation>(predicate: #Predicate { $0.giftID == id })
+                for reservation in (try? modelContext.fetch(reservations)) ?? [] { modelContext.delete(reservation) }
+            }
+        )
+    }
+
+    private func applyGift(_ remote: RemoteGift, modelContext: ModelContext) {
+        let descriptor = FetchDescriptor<Gift>(predicate: #Predicate { $0.id == remote.id })
+        if let existing = try? modelContext.fetch(descriptor).first {
+            existing.ownerID = remote.owner_member_id
+            existing.name = remote.name
+            existing.details = remote.description
+            existing.url = remote.url
+            existing.estimatedPrice = remote.estimated_price
+            existing.position = remote.position
+            existing.updatedAt = remote.updated_at
+            existing.createdByName = remote.created_by_name
+        } else {
+            modelContext.insert(Gift(
+                id: remote.id, ownerID: remote.owner_member_id, name: remote.name, details: remote.description,
+                url: remote.url, estimatedPrice: remote.estimated_price, position: remote.position,
+                createdAt: remote.created_at, updatedAt: remote.updated_at, createdByName: remote.created_by_name
+            ))
+        }
+    }
+
+    func pushGift(_ gift: Gift, familyID: UUID) {
+        let record = RemoteGift(
+            id: gift.id, family_id: familyID, owner_member_id: gift.ownerID, name: gift.name, description: gift.details,
+            url: gift.url, estimated_price: gift.estimatedPrice, position: gift.position, created_at: gift.createdAt,
+            updated_at: gift.updatedAt, created_by: gift.ownerID, created_by_name: gift.createdByName
+        )
+        Task { try? await gifts.push(record) }
+    }
+
+    func deleteGift(id: UUID) {
+        Task { try? await gifts.remove(id: id) }
+    }
+
+    private func startGiftReservations(familyID: UUID, modelContext: ModelContext) async {
+        do {
+            let remote = try await giftReservations.fetchAll(familyID: familyID)
+            for r in remote { applyGiftReservation(r, modelContext: modelContext) }
+            pruneLocal(GiftReservation.self, id: \.id, keeping: remote.map(\.id), modelContext: modelContext)
+        } catch {
+            lastError = error.localizedDescription
+        }
+        await giftReservations.start(
+            familyID: familyID,
+            onUpsert: { [weak self] r in self?.applyGiftReservation(r, modelContext: modelContext) },
+            onDelete: { id in
+                let descriptor = FetchDescriptor<GiftReservation>(predicate: #Predicate { $0.id == id })
+                if let existing = try? modelContext.fetch(descriptor).first {
+                    modelContext.delete(existing)
+                }
+            }
+        )
+    }
+
+    private func applyGiftReservation(_ remote: RemoteGiftReservation, modelContext: ModelContext) {
+        // One per gift: drop any local one with another id (e.g. someone else reserved it first).
+        let giftID = remote.gift_id
+        let sameGift = FetchDescriptor<GiftReservation>(predicate: #Predicate { $0.giftID == giftID })
+        for other in (try? modelContext.fetch(sameGift)) ?? [] where other.id != remote.id { modelContext.delete(other) }
+        let descriptor = FetchDescriptor<GiftReservation>(predicate: #Predicate { $0.id == remote.id })
+        if let existing = try? modelContext.fetch(descriptor).first {
+            existing.reservedByID = remote.reserved_by
+            existing.reservedByName = remote.reserved_by_name
+        } else {
+            modelContext.insert(GiftReservation(
+                id: remote.id, giftID: remote.gift_id, reservedByID: remote.reserved_by,
+                reservedByName: remote.reserved_by_name, createdAt: remote.created_at
+            ))
+        }
+    }
+
+    /// Reserves a gift for the current member. Plain insert (not upsert): if
+    /// someone else got there first, the unique gift_id makes it fail and
+    /// `onFailure` runs so the screen can undo the optimistic reservation.
+    func pushGiftReservation(_ reservation: GiftReservation, familyID: UUID, onFailure: @escaping @MainActor () -> Void) {
+        let record = RemoteGiftReservation(
+            id: reservation.id, gift_id: reservation.giftID, family_id: familyID, reserved_by: reservation.reservedByID,
+            reserved_by_name: reservation.reservedByName, created_at: reservation.createdAt
+        )
+        Task {
+            do {
+                try await supabase.from(RemoteGiftReservation.tableName).insert(record).execute()
+            } catch {
+                onFailure()
+            }
+        }
+    }
+
+    func deleteGiftReservation(id: UUID) {
+        Task { try? await giftReservations.remove(id: id) }
     }
 
     // MARK: FamilyPlaces (Places map)

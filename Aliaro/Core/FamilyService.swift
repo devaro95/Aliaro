@@ -714,7 +714,7 @@ final class FamilyService: ObservableObject {
         wipe(GroceryItem.self); wipe(ShoppingList.self); wipe(ShoppingListEntry.self)
         wipe(HouseTask.self); wipe(HouseTaskLog.self); wipe(FamilyEvent.self); wipe(EventCategory.self); wipe(Reminder.self)
         wipe(BoardNote.self); wipe(Expense.self); wipe(ExpenseSettlement.self); wipe(RecurringExpense.self); wipe(ExpenseCategory.self); wipe(ExpenseArchive.self)
-        wipe(ActivityLogEntry.self); wipe(WifiNetwork.self); wipe(FamilyPlace.self); wipe(PlaceCustomCategory.self); wipe(VisitedCountry.self)
+        wipe(ActivityLogEntry.self); wipe(WifiNetwork.self); wipe(FamilyPlace.self); wipe(PlaceCustomCategory.self); wipe(VisitedCountry.self); wipe(Gift.self); wipe(GiftReservation.self)
         do { try modelContext.save() } catch { print("clearAllLocalData save failed: \(error)") }
     }
 

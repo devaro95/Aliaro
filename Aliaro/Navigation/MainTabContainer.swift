@@ -230,6 +230,7 @@ struct MainTabContainer: View {
         case .wifi: WifiScreen()
         case .places: PlacesScreen()
         case .worldMap: WorldMapScreen()
+        case .gifts: GiftsScreen()
         case .people: PeopleScreen()
         }
     }

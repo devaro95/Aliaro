@@ -37,7 +37,9 @@ struct AliaroApp: App {
             WifiNetwork.self,
             FamilyPlace.self,
             PlaceCustomCategory.self,
-            VisitedCountry.self
+            VisitedCountry.self,
+            Gift.self,
+            GiftReservation.self
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
