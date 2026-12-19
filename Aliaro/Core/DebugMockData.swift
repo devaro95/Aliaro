@@ -250,6 +250,43 @@ enum DebugMockData {
             }
         }
 
+        // Gifts: a wish list per member (some with link and price) and a few
+        // reservations on other people's gifts. Never on mine: the owner
+        // never receives reservations of their own gifts.
+        let wishLists: [[(String, String, String, Double?)]] = [
+            [("Noise-cancelling headphones", "Over-ear, black or grey.", "www.amazon.es", 249),
+             ("Cookbook", "Something with Asian recipes.", "", 30),
+             ("Running shoes", "Size 42.", "", 120)],
+            [("Board game", "Wingspan or Catan.", "www.amazon.es", 45),
+             ("Wool scarf", "", "", nil),
+             ("Concert tickets", "Any indie band, two tickets.", "", 80),
+             ("Plant for the balcony", "", "", 20)],
+            [("Lego set", "The botanical collection.", "www.lego.com", 60),
+             ("Watercolour paints", "", "", 25)],
+            [("Kindle", "The basic one is fine.", "www.amazon.es", 110),
+             ("Pyjamas", "Size M, something warm.", "", nil),
+             ("Perfume", "The one from last year.", "", 70)],
+        ]
+        let currentMember = members.first(where: \.isCurrentDevice)
+        for (member, wishes) in zip(members, wishLists) {
+            for (index, wish) in wishes.enumerated() {
+                let gift = Gift(
+                    ownerID: member.id, name: wish.0, details: wish.1, url: wish.2, estimatedPrice: wish.3,
+                    position: index, createdAt: calendar.date(byAdding: .day, value: -(index + 1) * 3, to: .now) ?? .now,
+                    createdByName: member.name
+                )
+                track(gift)
+                guard member.id != currentMember?.id, index < 2 else { continue }
+                // First gift reserved by me (if I'm not the owner), second by someone else.
+                let reserver = index == 0
+                    ? currentMember
+                    : members.first { $0.id != member.id && $0.id != currentMember?.id }
+                if let reserver {
+                    track(GiftReservation(giftID: gift.id, reservedByID: reserver.id, reservedByName: reserver.name))
+                }
+            }
+        }
+
         try? modelContext.save()
         UserDefaults.standard.set(Array(seededIDs), forKey: seededIDsKey)
     }
@@ -288,6 +325,8 @@ enum DebugMockData {
         purge(Expense.self)
         purge(ExpenseCategory.self)
         purge(VisitedCountry.self)
+        purge(GiftReservation.self)
+        purge(Gift.self)
         purge(FamilyMember.self)
 
         try? modelContext.save()
@@ -314,4 +353,6 @@ extension BoardNote: DebugMockTrackable {}
 extension ExpenseCategory: DebugMockTrackable {}
 extension Expense: DebugMockTrackable {}
 extension VisitedCountry: DebugMockTrackable {}
+extension Gift: DebugMockTrackable {}
+extension GiftReservation: DebugMockTrackable {}
 #endif

@@ -14,8 +14,8 @@
 		4CF0D5216CFC4E82949309DF /* DataSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE671099BB14C30AD408A9C /* DataSync.swift */; };
 		E535A7AC901047E7A22961E5 /* DebugMockData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CEC41823EC64079AB4F22B7 /* DebugMockData.swift */; };
 		603BF95BB71249B681FC23E3 /* FamilyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A92C04221B47308C0202B6 /* FamilyService.swift */; };
-		078B47FAAB6782F76E1B0FD4 /* FamilyXP.swift in Sources */ = {isa = PBXBuildFile; fileRef = 766AF6F4396406B6D88E8328 /* FamilyXP.swift */; };
 		4FBA310FA9634E949FD1A913 /* FamilySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C267BBF1D44972895B4AE5 /* FamilySession.swift */; };
+		7C3F704A40D34F3CB81A1EDA /* FamilyXP.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF49A20E2314AEDA5425317 /* FamilyXP.swift */; };
 		E41D2F8C428B4F21B12D80B9 /* ForceUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 430F814D03734A7989D21E89 /* ForceUpdate.swift */; };
 		E54510CB08224508B2D1F9C4 /* InviteLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AECC2871856F4DD286A1088E /* InviteLink.swift */; };
 		1D18ACFD9C1041B0A05C1380 /* KeyboardDismisser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53DCBAE3F29D4D01AF0BAC54 /* KeyboardDismisser.swift */; };
@@ -53,13 +53,14 @@
 		AD1A97AC09C34AABAF1AB2B2 /* ExpenseArchivesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9FECB51B0BC45469B1CF986 /* ExpenseArchivesSheet.swift */; };
 		4473637B38654165BACE4A12 /* FamilyCurrency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 698D459E69A541149F7EE115 /* FamilyCurrency.swift */; };
 		07A2C4EB300C4E9AAFE6CE2E /* FinanceBalances.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1058A06078604DD6B4D4824D /* FinanceBalances.swift */; };
-		DB308B880EC2A97D950AECC7 /* RecurringExpensesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 978398B869937B6E47047241 /* RecurringExpensesSheet.swift */; };
+		F5E154DF828D4242813D75C7 /* RecurringExpensesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55B9CEEA359F4A45839B38F8 /* RecurringExpensesSheet.swift */; };
 		26AF0BA6EE874480BBE238FB /* AddFamilyEventSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B72766A3D7584DB296E45AC5 /* AddFamilyEventSheet.swift */; };
 		CCE09009772D4E42A3941019 /* EventCategorySheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16383FE15EAA48AE90387246 /* EventCategorySheets.swift */; };
 		586C770EADF24AAEB170F7E0 /* FamilyCalendarMonthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9344FDC133448AC86C5661C /* FamilyCalendarMonthView.swift */; };
 		99C22CFFD38E44169C2A24C5 /* FamilyCalendarPeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B9712F34B04510945B44E8 /* FamilyCalendarPeopleView.swift */; };
 		CEB4022D0B724CD797960E8D /* FamilyCalendarScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3DD7598A7F741FE8469E916 /* FamilyCalendarScreen.swift */; };
 		784ACDE5EF924AF585E6B9D5 /* FamilyEventDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB718B1F3F4241139A0CBF14 /* FamilyEventDetailSheet.swift */; };
+		6AE7D0323E814BB5A971786D /* GiftsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC0D2FDEBCE45CF99A53B97 /* GiftsScreen.swift */; };
 		F2E210261AB345E0AEA65496 /* HomeCustomizeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 889F1F838970476E91512DBF /* HomeCustomizeSheet.swift */; };
 		1112A015D2F04ED1A335CBE4 /* HomeLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E59E3B5917E423DB7BBB3B0 /* HomeLayout.swift */; };
 		2C40189686164394B439C12C /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02DD661AD5B44239FC50EF0 /* HomeScreen.swift */; };
@@ -75,10 +76,10 @@
 		971ADF89139D4FA8AA12EF09 /* NameEntrySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2BD6F13CCD46DD9EE02BC9 /* NameEntrySheet.swift */; };
 		86C0CB36E7A44B5D9F97FD50 /* AccountScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F93CE329E354088A12314F0 /* AccountScreen.swift */; };
 		95DF7871C48C40C2BE4B01A6 /* AppFeaturesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19E4B2689FFC42219C2C0557 /* AppFeaturesSheet.swift */; };
+		2D2F1C8A53344368ADF62F3A /* FamilyLevelViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15210CC8C474EBE951FB11B /* FamilyLevelViews.swift */; };
 		E87DB78D82B24150B64493F8 /* FeedbackSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD107246E704599A10B7031 /* FeedbackSheet.swift */; };
 		C9A69D5DBA054FF4B4D559C2 /* HistorialSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B134E3670D7245439C677076 /* HistorialSheet.swift */; };
 		886204F56AF1443297177B79 /* InviteQRSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C6AC08985734818BA28B688 /* InviteQRSheet.swift */; };
-		E11F081E031B906B055DB849 /* FamilyLevelViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 530D4482C41990B96AC72E83 /* FamilyLevelViews.swift */; };
 		8395BD928CB14756919D8731 /* JoinByCodeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22FD4CF3BB1435D9C0B385E /* JoinByCodeSheet.swift */; };
 		3B335C832FE041B2A2A11D82 /* JoinByQRSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC4C57A8552441A98A55618 /* JoinByQRSheet.swift */; };
 		BDF5FD9F71924FD18AD6242E /* MemberPermissionsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA1B61ABC2E4B16BD2A7CF7 /* MemberPermissionsSheet.swift */; };
@@ -118,14 +119,15 @@
 		A98046D521934039BCD2E830 /* ExpenseCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14ADDD5D005D470A9D58B5F8 /* ExpenseCategory.swift */; };
 		A6B1854606BB4D6C88AC4468 /* FamilyEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = D68BEDFDD99E47899AF21001 /* FamilyEvent.swift */; };
 		387A0D385DC74679AA38CE7A /* FamilyMember.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36B156179D224B27AA4977BF /* FamilyMember.swift */; };
-		2E48F4D17C85F1812B2D72C8 /* RecurringExpense.swift in Sources */ = {isa = PBXBuildFile; fileRef = D78F72C93A87A96AC89B9F1F /* RecurringExpense.swift */; };
 		FD9752F42E3A442B8441FB13 /* FamilyPermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56209D2A6F28401097747D08 /* FamilyPermission.swift */; };
 		62F28817CA0E4907B3036353 /* FamilyPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 657A3C2F011E4BFFBE41AC82 /* FamilyPlace.swift */; };
+		32DB9426D6404B78867F0339 /* Gift.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7B317A9BE7B4C75A972B592 /* Gift.swift */; };
 		77EB13A049274985B737EF1A /* GroceryItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC3854AC7CEC4B009E7CD2C8 /* GroceryItem.swift */; };
 		89F1989B649E4F27BBCB951C /* HouseTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF2C35DD440E409A99B102B6 /* HouseTask.swift */; };
 		DF40209ECF29442C82A2ABFD /* HouseTaskLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 412D42BDA97B49789DE4433D /* HouseTaskLog.swift */; };
 		ADF12793B1A841C2BE90E37F /* MealPlanEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 902D6E24E8204DBF991E4963 /* MealPlanEntry.swift */; };
 		5D9573199C8640AD963D2B7E /* Recipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5AA7577C9D44CDA5C7221A /* Recipe.swift */; };
+		99D08A3D78FC417BA4811AB8 /* RecurringExpense.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDDD67505F0A48D69612CF0D /* RecurringExpense.swift */; };
 		4F9157827A2E40D591E5C61E /* Reminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6C1A9AD7473455190B1B42C /* Reminder.swift */; };
 		04CEA2CE62964C0F9E978FAD /* ShoppingList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51591401C6BF4DA8846A7C54 /* ShoppingList.swift */; };
 		CC5BD40BB6F445EB87157C41 /* ShoppingListEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56CD315CE0004247AD22DB25 /* ShoppingListEntry.swift */; };
@@ -194,8 +196,8 @@
 		CDE671099BB14C30AD408A9C /* DataSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataSync.swift; sourceTree = "<group>"; };
 		1CEC41823EC64079AB4F22B7 /* DebugMockData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugMockData.swift; sourceTree = "<group>"; };
 		90A92C04221B47308C0202B6 /* FamilyService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyService.swift; sourceTree = "<group>"; };
-		766AF6F4396406B6D88E8328 /* FamilyXP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyXP.swift; sourceTree = "<group>"; };
 		C0C267BBF1D44972895B4AE5 /* FamilySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilySession.swift; sourceTree = "<group>"; };
+		6AF49A20E2314AEDA5425317 /* FamilyXP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyXP.swift; sourceTree = "<group>"; };
 		430F814D03734A7989D21E89 /* ForceUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForceUpdate.swift; sourceTree = "<group>"; };
 		AECC2871856F4DD286A1088E /* InviteLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteLink.swift; sourceTree = "<group>"; };
 		53DCBAE3F29D4D01AF0BAC54 /* KeyboardDismisser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardDismisser.swift; sourceTree = "<group>"; };
@@ -233,13 +235,14 @@
 		E9FECB51B0BC45469B1CF986 /* ExpenseArchivesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseArchivesSheet.swift; sourceTree = "<group>"; };
 		698D459E69A541149F7EE115 /* FamilyCurrency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyCurrency.swift; sourceTree = "<group>"; };
 		1058A06078604DD6B4D4824D /* FinanceBalances.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceBalances.swift; sourceTree = "<group>"; };
-		978398B869937B6E47047241 /* RecurringExpensesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringExpensesSheet.swift; sourceTree = "<group>"; };
+		55B9CEEA359F4A45839B38F8 /* RecurringExpensesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringExpensesSheet.swift; sourceTree = "<group>"; };
 		B72766A3D7584DB296E45AC5 /* AddFamilyEventSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddFamilyEventSheet.swift; sourceTree = "<group>"; };
 		16383FE15EAA48AE90387246 /* EventCategorySheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventCategorySheets.swift; sourceTree = "<group>"; };
 		A9344FDC133448AC86C5661C /* FamilyCalendarMonthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyCalendarMonthView.swift; sourceTree = "<group>"; };
 		92B9712F34B04510945B44E8 /* FamilyCalendarPeopleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyCalendarPeopleView.swift; sourceTree = "<group>"; };
 		C3DD7598A7F741FE8469E916 /* FamilyCalendarScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyCalendarScreen.swift; sourceTree = "<group>"; };
 		CB718B1F3F4241139A0CBF14 /* FamilyEventDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyEventDetailSheet.swift; sourceTree = "<group>"; };
+		3AC0D2FDEBCE45CF99A53B97 /* GiftsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GiftsScreen.swift; sourceTree = "<group>"; };
 		889F1F838970476E91512DBF /* HomeCustomizeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCustomizeSheet.swift; sourceTree = "<group>"; };
 		3E59E3B5917E423DB7BBB3B0 /* HomeLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeLayout.swift; sourceTree = "<group>"; };
 		F02DD661AD5B44239FC50EF0 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreen.swift; sourceTree = "<group>"; };
@@ -255,10 +258,10 @@
 		CD2BD6F13CCD46DD9EE02BC9 /* NameEntrySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameEntrySheet.swift; sourceTree = "<group>"; };
 		6F93CE329E354088A12314F0 /* AccountScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountScreen.swift; sourceTree = "<group>"; };
 		19E4B2689FFC42219C2C0557 /* AppFeaturesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFeaturesSheet.swift; sourceTree = "<group>"; };
+		F15210CC8C474EBE951FB11B /* FamilyLevelViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyLevelViews.swift; sourceTree = "<group>"; };
 		CBD107246E704599A10B7031 /* FeedbackSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackSheet.swift; sourceTree = "<group>"; };
 		B134E3670D7245439C677076 /* HistorialSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistorialSheet.swift; sourceTree = "<group>"; };
 		5C6AC08985734818BA28B688 /* InviteQRSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteQRSheet.swift; sourceTree = "<group>"; };
-		530D4482C41990B96AC72E83 /* FamilyLevelViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyLevelViews.swift; sourceTree = "<group>"; };
 		D22FD4CF3BB1435D9C0B385E /* JoinByCodeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinByCodeSheet.swift; sourceTree = "<group>"; };
 		5AC4C57A8552441A98A55618 /* JoinByQRSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinByQRSheet.swift; sourceTree = "<group>"; };
 		6AA1B61ABC2E4B16BD2A7CF7 /* MemberPermissionsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberPermissionsSheet.swift; sourceTree = "<group>"; };
@@ -299,14 +302,15 @@
 		14ADDD5D005D470A9D58B5F8 /* ExpenseCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCategory.swift; sourceTree = "<group>"; };
 		D68BEDFDD99E47899AF21001 /* FamilyEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyEvent.swift; sourceTree = "<group>"; };
 		36B156179D224B27AA4977BF /* FamilyMember.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyMember.swift; sourceTree = "<group>"; };
-		D78F72C93A87A96AC89B9F1F /* RecurringExpense.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringExpense.swift; sourceTree = "<group>"; };
 		56209D2A6F28401097747D08 /* FamilyPermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyPermission.swift; sourceTree = "<group>"; };
 		657A3C2F011E4BFFBE41AC82 /* FamilyPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyPlace.swift; sourceTree = "<group>"; };
+		D7B317A9BE7B4C75A972B592 /* Gift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gift.swift; sourceTree = "<group>"; };
 		FC3854AC7CEC4B009E7CD2C8 /* GroceryItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroceryItem.swift; sourceTree = "<group>"; };
 		AF2C35DD440E409A99B102B6 /* HouseTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseTask.swift; sourceTree = "<group>"; };
 		412D42BDA97B49789DE4433D /* HouseTaskLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseTaskLog.swift; sourceTree = "<group>"; };
 		902D6E24E8204DBF991E4963 /* MealPlanEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealPlanEntry.swift; sourceTree = "<group>"; };
 		7F5AA7577C9D44CDA5C7221A /* Recipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recipe.swift; sourceTree = "<group>"; };
+		FDDD67505F0A48D69612CF0D /* RecurringExpense.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringExpense.swift; sourceTree = "<group>"; };
 		D6C1A9AD7473455190B1B42C /* Reminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminder.swift; sourceTree = "<group>"; };
 		51591401C6BF4DA8846A7C54 /* ShoppingList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingList.swift; sourceTree = "<group>"; };
 		56CD315CE0004247AD22DB25 /* ShoppingListEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListEntry.swift; sourceTree = "<group>"; };
@@ -377,8 +381,8 @@
 				CDE671099BB14C30AD408A9C,
 				1CEC41823EC64079AB4F22B7,
 				90A92C04221B47308C0202B6,
-				766AF6F4396406B6D88E8328,
 				C0C267BBF1D44972895B4AE5,
+				6AF49A20E2314AEDA5425317,
 				430F814D03734A7989D21E89,
 				AECC2871856F4DD286A1088E,
 				53DCBAE3F29D4D01AF0BAC54,
@@ -451,7 +455,7 @@
 				E9FECB51B0BC45469B1CF986,
 				698D459E69A541149F7EE115,
 				1058A06078604DD6B4D4824D,
-				978398B869937B6E47047241
+				55B9CEEA359F4A45839B38F8
 			);
 			path = Economia;
 			sourceTree = "<group>";
@@ -469,12 +473,20 @@
 			path = FamilyCalendar;
 			sourceTree = "<group>";
 		};
+		8D508B571A8043488C149DD1 /* Gifts */ = {
+			isa = PBXGroup;
+			children = (
+				3AC0D2FDEBCE45CF99A53B97
+			);
+			path = Gifts;
+			sourceTree = "<group>";
+		};
 		FC8E619EF9E9436AA27C3ADD /* Home */ = {
 			isa = PBXGroup;
 			children = (
 				889F1F838970476E91512DBF,
 				3E59E3B5917E423DB7BBB3B0,
-				F02DD661AD5B44239FC50EF0,
+				F02DD661AD5B44239FC50EF0
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -508,10 +520,10 @@
 			children = (
 				6F93CE329E354088A12314F0,
 				19E4B2689FFC42219C2C0557,
+				F15210CC8C474EBE951FB11B,
 				CBD107246E704599A10B7031,
 				B134E3670D7245439C677076,
 				5C6AC08985734818BA28B688,
-				530D4482C41990B96AC72E83,
 				D22FD4CF3BB1435D9C0B385E,
 				5AC4C57A8552441A98A55618,
 				6AA1B61ABC2E4B16BD2A7CF7,
@@ -618,6 +630,7 @@
 				AE00EF92F6C1405E9481C478,
 				70A24B990AFD48E08503A1B5,
 				76E0061FF49045688F078697,
+				8D508B571A8043488C149DD1,
 				FC8E619EF9E9436AA27C3ADD,
 				8CB869C7617C4876A9E2A9CB,
 				DD9C0744112B4B7F9F9323B6,
@@ -647,14 +660,15 @@
 				14ADDD5D005D470A9D58B5F8,
 				D68BEDFDD99E47899AF21001,
 				36B156179D224B27AA4977BF,
-				D78F72C93A87A96AC89B9F1F,
 				56209D2A6F28401097747D08,
 				657A3C2F011E4BFFBE41AC82,
+				D7B317A9BE7B4C75A972B592,
 				FC3854AC7CEC4B009E7CD2C8,
 				AF2C35DD440E409A99B102B6,
 				412D42BDA97B49789DE4433D,
 				902D6E24E8204DBF991E4963,
 				7F5AA7577C9D44CDA5C7221A,
+				FDDD67505F0A48D69612CF0D,
 				D6C1A9AD7473455190B1B42C,
 				51591401C6BF4DA8846A7C54,
 				56CD315CE0004247AD22DB25,
@@ -878,8 +892,8 @@
 				4CF0D5216CFC4E82949309DF /* DataSync.swift in Sources */,
 				E535A7AC901047E7A22961E5 /* DebugMockData.swift in Sources */,
 				603BF95BB71249B681FC23E3 /* FamilyService.swift in Sources */,
-				078B47FAAB6782F76E1B0FD4 /* FamilyXP.swift in Sources */,
 				4FBA310FA9634E949FD1A913 /* FamilySession.swift in Sources */,
+				7C3F704A40D34F3CB81A1EDA /* FamilyXP.swift in Sources */,
 				E41D2F8C428B4F21B12D80B9 /* ForceUpdate.swift in Sources */,
 				E54510CB08224508B2D1F9C4 /* InviteLink.swift in Sources */,
 				1D18ACFD9C1041B0A05C1380 /* KeyboardDismisser.swift in Sources */,
@@ -917,13 +931,14 @@
 				AD1A97AC09C34AABAF1AB2B2 /* ExpenseArchivesSheet.swift in Sources */,
 				4473637B38654165BACE4A12 /* FamilyCurrency.swift in Sources */,
 				07A2C4EB300C4E9AAFE6CE2E /* FinanceBalances.swift in Sources */,
-				DB308B880EC2A97D950AECC7 /* RecurringExpensesSheet.swift in Sources */,
+				F5E154DF828D4242813D75C7 /* RecurringExpensesSheet.swift in Sources */,
 				26AF0BA6EE874480BBE238FB /* AddFamilyEventSheet.swift in Sources */,
 				CCE09009772D4E42A3941019 /* EventCategorySheets.swift in Sources */,
 				586C770EADF24AAEB170F7E0 /* FamilyCalendarMonthView.swift in Sources */,
 				99C22CFFD38E44169C2A24C5 /* FamilyCalendarPeopleView.swift in Sources */,
 				CEB4022D0B724CD797960E8D /* FamilyCalendarScreen.swift in Sources */,
 				784ACDE5EF924AF585E6B9D5 /* FamilyEventDetailSheet.swift in Sources */,
+				6AE7D0323E814BB5A971786D /* GiftsScreen.swift in Sources */,
 				F2E210261AB345E0AEA65496 /* HomeCustomizeSheet.swift in Sources */,
 				1112A015D2F04ED1A335CBE4 /* HomeLayout.swift in Sources */,
 				2C40189686164394B439C12C /* HomeScreen.swift in Sources */,
@@ -939,10 +954,10 @@
 				971ADF89139D4FA8AA12EF09 /* NameEntrySheet.swift in Sources */,
 				86C0CB36E7A44B5D9F97FD50 /* AccountScreen.swift in Sources */,
 				95DF7871C48C40C2BE4B01A6 /* AppFeaturesSheet.swift in Sources */,
+				2D2F1C8A53344368ADF62F3A /* FamilyLevelViews.swift in Sources */,
 				E87DB78D82B24150B64493F8 /* FeedbackSheet.swift in Sources */,
 				C9A69D5DBA054FF4B4D559C2 /* HistorialSheet.swift in Sources */,
 				886204F56AF1443297177B79 /* InviteQRSheet.swift in Sources */,
-				E11F081E031B906B055DB849 /* FamilyLevelViews.swift in Sources */,
 				8395BD928CB14756919D8731 /* JoinByCodeSheet.swift in Sources */,
 				3B335C832FE041B2A2A11D82 /* JoinByQRSheet.swift in Sources */,
 				BDF5FD9F71924FD18AD6242E /* MemberPermissionsSheet.swift in Sources */,
@@ -982,14 +997,15 @@
 				A98046D521934039BCD2E830 /* ExpenseCategory.swift in Sources */,
 				A6B1854606BB4D6C88AC4468 /* FamilyEvent.swift in Sources */,
 				387A0D385DC74679AA38CE7A /* FamilyMember.swift in Sources */,
-				2E48F4D17C85F1812B2D72C8 /* RecurringExpense.swift in Sources */,
 				FD9752F42E3A442B8441FB13 /* FamilyPermission.swift in Sources */,
 				62F28817CA0E4907B3036353 /* FamilyPlace.swift in Sources */,
+				32DB9426D6404B78867F0339 /* Gift.swift in Sources */,
 				77EB13A049274985B737EF1A /* GroceryItem.swift in Sources */,
 				89F1989B649E4F27BBCB951C /* HouseTask.swift in Sources */,
 				DF40209ECF29442C82A2ABFD /* HouseTaskLog.swift in Sources */,
 				ADF12793B1A841C2BE90E37F /* MealPlanEntry.swift in Sources */,
 				5D9573199C8640AD963D2B7E /* Recipe.swift in Sources */,
+				99D08A3D78FC417BA4811AB8 /* RecurringExpense.swift in Sources */,
 				4F9157827A2E40D591E5C61E /* Reminder.swift in Sources */,
 				04CEA2CE62964C0F9E978FAD /* ShoppingList.swift in Sources */,
 				CC5BD40BB6F445EB87157C41 /* ShoppingListEntry.swift in Sources */,
