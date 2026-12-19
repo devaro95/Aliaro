@@ -22,6 +22,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
     case extraCategories = "extra_categories"
     case financeArchive = "finance_archive"
     case recurringExpenses = "recurring_expenses"
+    case unlimitedGifts = "unlimited_gifts"
 
     var id: String { rawValue }
 
@@ -41,6 +42,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .extraCategories: return "Custom finance categories"
         case .financeArchive: return "Archive finances and export to PDF"
         case .recurringExpenses: return "Unlimited recurring expenses"
+        case .unlimitedGifts: return "Unlimited gift lists"
         case .board: return "Family board"
         case .places: return "Family places"
         case .worldMap: return "World map"
@@ -63,6 +65,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .extraCategories: return "Organise your expenses your way."
         case .financeArchive: return "Close periods and keep your accounts as a PDF."
         case .recurringExpenses: return "Add all your subscriptions and they're logged on their own."
+        case .unlimitedGifts: return "Add every gift you'd like, not just 5."
         case .board: return "Pin messages on your family's Home screen."
         case .places: return "Save your family's favourite spots on a map and get there in a tap."
         case .worldMap: return "Mark the countries each of you has visited on a globe."
@@ -80,6 +83,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .economiaStats, .extraCategories, .financeArchive, .recurringExpenses: return ALIColors.economiaAccent
         case .extraMembers: return ALIColors.peopleAccent
         case .board: return ALIColors.boardAccent
+        case .unlimitedGifts: return ALIColors.giftsAccent
         case .places: return ALIColors.placesAccent
         case .worldMap: return ALIColors.worldMapAccent
         }
@@ -100,6 +104,7 @@ enum PremiumFeature: String, CaseIterable, Identifiable {
         case .extraCategories: return "tag.fill"
         case .financeArchive: return "archivebox.fill"
         case .recurringExpenses: return "arrow.triangle.2.circlepath"
+        case .unlimitedGifts: return "gift.fill"
         case .board: return "pin.fill"
         case .places: return "map.fill"
         case .worldMap: return "globe.europe.africa.fill"

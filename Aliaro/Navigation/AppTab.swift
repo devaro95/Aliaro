@@ -23,6 +23,7 @@ enum AppTab: Int, CaseIterable, Identifiable, Hashable {
     case wifi
     case places
     case worldMap
+    case gifts
     case people
 
     /// Maximum number of favorite features shown in the bottom bar next to Home.
@@ -47,6 +48,7 @@ enum AppTab: Int, CaseIterable, Identifiable, Hashable {
         case .wifi: return "Wi-Fi"
         case .places: return "Places"
         case .worldMap: return "World map"
+        case .gifts: return "Gifts"
         case .people: return "People"
         }
     }
@@ -65,6 +67,7 @@ enum AppTab: Int, CaseIterable, Identifiable, Hashable {
         case .wifi: return "wifi"
         case .places: return "map.fill"
         case .worldMap: return "globe.europe.africa.fill"
+        case .gifts: return "gift.fill"
         case .people: return "person.2.fill"
         }
     }
@@ -83,6 +86,7 @@ enum AppTab: Int, CaseIterable, Identifiable, Hashable {
         case .wifi: return ALIColors.wifiAccent
         case .places: return ALIColors.placesAccent
         case .worldMap: return ALIColors.worldMapAccent
+        case .gifts: return ALIColors.giftsAccent
         case .people: return ALIColors.peopleAccent
         }
     }
@@ -104,6 +108,7 @@ enum AppTab: Int, CaseIterable, Identifiable, Hashable {
         case .wifi: return "wifi"
         case .places: return "places"
         case .worldMap: return "world_map"
+        case .gifts: return "gifts"
         case .people: return "people"
         }
     }

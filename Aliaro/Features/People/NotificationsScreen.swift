@@ -19,6 +19,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
     case taskCreated = "task_created"
     case reminderAssigned = "reminder_assigned"
     case recurringExpense = "recurring_expense"
+    case giftCreated = "gift_created"
     case memberJoined = "member_joined"
     case memberLeft = "member_left"
     case familyLevel = "family_level"
@@ -44,7 +45,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
     var section: Section {
         switch self {
         case .reminders, .remindersSummary, .eventUpcoming, .taskDue: return .scheduled
-        case .eventCreated, .noteCreated, .taskCreated, .reminderAssigned, .recurringExpense: return .activity
+        case .eventCreated, .noteCreated, .taskCreated, .reminderAssigned, .recurringExpense, .giftCreated: return .activity
         case .memberJoined, .memberLeft, .familyLevel: return .group
         }
     }
@@ -60,6 +61,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .taskCreated: return "New household tasks"
         case .reminderAssigned: return "Reminders added for you"
         case .recurringExpense: return "Recurring expenses"
+        case .giftCreated: return "New gifts"
         case .memberJoined: return "Someone joins the group"
         case .memberLeft: return "Someone leaves the group"
         case .familyLevel: return "Family level ups"
@@ -77,6 +79,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .taskCreated: return "When someone adds a new task"
         case .reminderAssigned: return "When someone adds a reminder for you"
         case .recurringExpense: return "When a subscription is added to Finances"
+        case .giftCreated: return "When someone adds a gift to their list"
         case .memberJoined: return "When a new member joins"
         case .memberLeft: return "When a member leaves or is removed"
         case .familyLevel: return "When your family reaches a new level"
@@ -94,6 +97,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .taskCreated: return "plus.circle"
         case .reminderAssigned: return "bell.badge"
         case .recurringExpense: return "arrow.triangle.2.circlepath"
+        case .giftCreated: return "gift"
         case .memberJoined: return "person.badge.plus"
         case .memberLeft: return "person.badge.minus"
         case .familyLevel: return "star.fill"

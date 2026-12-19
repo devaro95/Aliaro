@@ -40,6 +40,7 @@ struct HomeScreen: View {
     @Query private var houseTasks: [HouseTask]
     @Query private var houseTaskLogs: [HouseTaskLog]
     @Query private var wifiNetworks: [WifiNetwork]
+    @Query private var gifts: [Gift]
     @Query(sort: \FamilyEvent.startDate) private var events: [FamilyEvent]
     @Query private var mealPlan: [MealPlanEntry]
     @Query(sort: \ShoppingListEntry.addedAt) private var shoppingEntries: [ShoppingListEntry]
@@ -742,6 +743,10 @@ struct HomeScreen: View {
             let count = Set(visitedCountries.map(\.countryCode)).count
             if count == 0 { return String(localized: "No countries yet") }
             return count == 1 ? String(localized: "1 country") : String(localized: "\(count) countries")
+        case .gifts:
+            let count = gifts.count
+            if count == 0 { return String(localized: "No gifts yet") }
+            return count == 1 ? String(localized: "1 gift") : String(localized: "\(count) gifts")
         case .home, .people:
             return nil
         }
@@ -766,7 +771,7 @@ struct HomeScreen: View {
         case .shoppingList: return shoppingSummary
         case .reminders: return remindersSummary
         case .economia: return financesSummary
-        case .recipes, .board, .wifi, .places, .worldMap, .home, .people: return nil
+        case .recipes, .board, .wifi, .places, .worldMap, .gifts, .home, .people: return nil
         }
     }
 
